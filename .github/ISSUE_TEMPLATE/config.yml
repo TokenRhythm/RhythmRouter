@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 报告安全漏洞
+    url: https://github.com/openvictory/rhythm-router/security/advisories/new
+    about: 请通过私密漏洞报告提交安全问题，不要开公开 Issue。
+  - name: 💬 使用讨论与问答
+    url: https://github.com/openvictory/rhythm-router/discussions
+    about: 不确定是不是 Bug？到 Discussions 里聊。

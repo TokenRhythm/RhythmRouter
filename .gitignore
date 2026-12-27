@@ -1,0 +1,39 @@
+# Rust build output
+/target
+/src-tauri/target
+
+# Third-party reference repositories (local only)
+/refs
+
+# Local runtime data (redb database, logs, private samples, user models)
+/.rhythm-router
+
+# Build outputs & installers
+/dist
+/web/dist
+/web/node_modules
+/web/.vite
+
+# Local databases / dumps
+*.db
+*.db-wal
+*.db-shm
+*.redb
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS / editors / agents
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/

@@ -1,0 +1,23 @@
+[package]
+name = "rhythm-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "RhythmRouter Desktop — unified local multi-agent LLM gateway & semantic router"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+rhythm-router = { path = ".." }
+axum = "0.7"
+dirs = "5.0"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tokio = { version = "1.40", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

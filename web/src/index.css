@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #18181b;
+  --sidebar: #f7f7f8;
+  --card: #ffffff;
+  --card-border: #ededef;
+  --border: #e4e4e7;
+  --secondary: #f4f4f5;
+  --muted-foreground: #71717a;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --chart-1: #2563eb;
+  --chart-2: #0d9488;
+  --chart-4: #d97706;
+  --chart-5: #7c3aed;
+}
+
+.dark {
+  --background: #0f1012;
+  --foreground: #f4f4f5;
+  --sidebar: #141518;
+  --card: #18191d;
+  --card-border: #24262c;
+  --border: #2a2c34;
+  --secondary: #22242a;
+  --muted-foreground: #9ca3af;
+  --primary: #fafafa;
+  --primary-foreground: #111215;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --chart-1: #60a5fa;
+  --chart-2: #2dd4bf;
+  --chart-4: #fbbf24;
+  --chart-5: #a78bfa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.surface-subtle {
+  background: color-mix(in srgb, var(--foreground) 4.5%, var(--background));
+}
+.surface-selected {
+  background: color-mix(in srgb, var(--foreground) 8%, var(--sidebar));
+}
+.nav-item {
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.nav-item:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.nav-item-active {
+  background: color-mix(in srgb, var(--foreground) 8.5%, transparent);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.tone-pinned-card {
+  border-color: color-mix(in srgb, var(--chart-1) 65%, transparent);
+  background: color-mix(in srgb, var(--chart-1) 6.5%, var(--card));
+}
+.tone-failover-card {
+  border-color: color-mix(in srgb, var(--chart-2) 65%, transparent);
+  background: color-mix(in srgb, var(--chart-2) 6.5%, var(--card));
+}
+.tone-smart-card {
+  border-color: color-mix(in srgb, var(--chart-5) 65%, transparent);
+  background: color-mix(in srgb, var(--chart-5) 6.5%, var(--card));
+}
+
+.tone-pinned-text { color: var(--chart-1); }
+.tone-failover-text { color: var(--chart-2); }
+.tone-smart-text { color: var(--chart-5); }
+
+.tone-pinned-dot { background: var(--chart-1); }
+.tone-failover-dot { background: var(--chart-2); }
+.tone-smart-dot { background: var(--chart-5); }
+
+.chip-neutral {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--muted-foreground);
+}
+.chip-success {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+.chip-warning {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: var(--warning);
+}
+.chip-danger {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+.chip-pinned {
+  background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+  color: var(--chart-1);
+}
+.chip-failover {
+  background: color-mix(in srgb, var(--chart-2) 14%, transparent);
+  color: var(--chart-2);
+}
+.chip-smart {
+  background: color-mix(in srgb, var(--chart-5) 14%, transparent);
+  color: var(--chart-5);
+}
+
+.tier-c0 { background: color-mix(in srgb, var(--chart-2) 15%, transparent); color: var(--chart-2); }
+.tier-c1 { background: color-mix(in srgb, var(--chart-1) 15%, transparent); color: var(--chart-1); }
+.tier-c2 { background: color-mix(in srgb, var(--chart-4) 16%, transparent); color: var(--chart-4); }
+.tier-c3 { background: color-mix(in srgb, var(--chart-5) 16%, transparent); color: var(--chart-5); }
+.bar-c0 { background: var(--chart-2); }
+.bar-c1 { background: var(--chart-1); }
+.bar-c2 { background: var(--chart-4); }
+.bar-c3 { background: var(--chart-5); }
+
+.seg-active {
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.ios-switch {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--muted-foreground) 32%, transparent);
+  transition: background-color 150ms ease;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+.ios-switch[data-checked="true"] {
+  background: var(--primary);
+}
+.ios-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--primary-foreground);
+  transition: transform 150ms ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+.ios-switch[data-checked="true"]::after {
+  transform: translateX(14px);
+}
+
+.provider-card {
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.provider-card:hover {
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+.provider-card .hover-reveal {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+.provider-card:hover .hover-reveal,
+.provider-card:focus-within .hover-reveal {
+  opacity: 1;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted-foreground) 24%, transparent);
+  border-radius: 999px;
+}

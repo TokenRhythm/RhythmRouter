@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RhythmRouter",
+  "version": "0.1.0",
+  "identifier": "studio.tokenrhythm.rhythmrouter",
+  "build": {
+    "beforeDevCommand": { "script": "pnpm run dev", "cwd": "../web" },
+    "beforeBuildCommand": { "script": "pnpm run build", "cwd": "../web" },
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../web/dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "RhythmRouter",
+        "width": 1220,
+        "height": 780,
+        "minWidth": 960,
+        "minHeight": 620,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../assets/models/opensquilla/model_manifest.json": "models/opensquilla/model_manifest.json",
+      "../assets/models/opensquilla/bge/model.onnx": "models/opensquilla/bge/model.onnx",
+      "../assets/models/opensquilla/bge/tokenizer.json": "models/opensquilla/bge/tokenizer.json",
+      "../assets/models/opensquilla/intent/calibration.json": "models/opensquilla/intent/calibration.json",
+      "../assets/models/opensquilla/intent/model.int8.onnx": "models/opensquilla/intent/model.int8.onnx",
+      "../assets/models/opensquilla/preprocess/opensquilla_preprocess.bin": "models/opensquilla/preprocess/opensquilla_preprocess.bin",
+      "../assets/models/opensquilla/tier/calibration.json": "models/opensquilla/tier/calibration.json",
+      "../assets/models/opensquilla/tier/model.txt.gz": "models/opensquilla/tier/model.txt.gz",
+      "../assets/models/runtime/onnxruntime.dll": "models/runtime/onnxruntime.dll"
+    },
+    "windows": {
+      "nsis": {
+        "displayLanguageSelector": false,
+        "languages": ["SimpChinese", "English"],
+        "installMode": "currentUser"
+      }
+    }
+  }
+}
