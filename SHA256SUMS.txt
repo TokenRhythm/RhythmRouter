@@ -1,1 +1,3 @@
+fceae8f801f30353db5e6da3933fcff92cbffb3fe5f19ec1b9771c1255de0e72 *RhythmRouter_0.1.1_x64-setup.exe
+064b3733961a2624e9803a753e9f13613e335d828039eb5863b762422de27c92 *RhythmRouter_0.1.1_x64_en-US.msi
 973f72011dac25e18574c496d3dd83c91faef4b5bef175ec2a5c61d7d372e64f *RhythmRouter_0.1.0_x64-setup-full.exe

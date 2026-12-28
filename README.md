@@ -1,226 +1,283 @@
 <div align="center">
 
+<img src="docs/images/plans.png" alt="RhythmRouter console — unified model pool" width="100%" />
+
 # RhythmRouter
 
-**一个本地网关，统一接入所有 Coding Agent —— 多源 Token Plan 池化、逐 Query 语义路由、Cache-Aware 调度。**
+**One local gateway for all your coding agents — pool multiple Token Plans, route every query semantically, keep prompt caches hot.**
 
+[![CI](https://github.com/TokenRhythm/RhythmRouter/actions/workflows/ci.yml/badge.svg)](https://github.com/TokenRhythm/RhythmRouter/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/TokenRhythm/RhythmRouter?color=blue)](https://github.com/TokenRhythm/RhythmRouter/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6.svg)
 ![Rust](https://img.shields.io/badge/Rust-axum%20%2B%20tokio-orange.svg)
 ![Tauri](https://img.shields.io/badge/Desktop-Tauri%202-24C8DB.svg)
-![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)
 
-[中文](#rhythmrouter) · [English](#english)
+[English](README.md) · [简体中文](README.zh-CN.md)
 
 </div>
 
 ---
 
-## 为什么是 RhythmRouter
+## The problem
 
-同时用 Claude Code、Claude Desktop、Codex、DSH、OpenCode、WorkBuddy、ZCode、Antigravity 的人，都会遇到同一组问题：
+If you run more than one coding agent — Claude Code, Claude Desktop, Codex, Antigravity, DSH, OpenCode, WorkBuddy, ZCode — you already know the drill:
 
-- **每个 Agent 都要单独配一遍模型、地址和 Key**，换一家上游就得全部改一次；
-- **包月 Token Plan 有好几家**，不知道哪个还有额度、哪个快限流了，只能手动切；
-- **简单请求也在烧最贵的模型**，而长任务、报错重试又容易掉到太弱的档位；
-- **切模型就炸上下文**：thinking 签名、`cache_control`、工具调用 ID 格式不兼容，直接 400；
-- **Agent 的配置被改坏了很难还原**。
+- **Every agent needs its own model, endpoint and key**, and switching upstreams means editing every one of them.
+- **You have several monthly Token Plans** and no idea which one still has quota, which is rate-limited, or which is cheapest for the current task.
+- **Trivial requests burn your most expensive model**, while hard ones (debugging, architecture) end up on a model that's too weak.
+- **Switching models mid-session breaks the context**: thinking signatures, cache breakpoints and tool-call ID formats are not portable, and you get a 400.
+- **An agent's config gets mangled** and you have no clean way to get back to where you were.
 
-RhythmRouter 是一个跑在本机的单一入口（默认 `http://127.0.0.1:3425`）：
+## What RhythmRouter does
 
-1. **一次配置，所有 Agent 共享同一个模型池** —— 每个 Agent 通过 `/a/{agent_id}/v1/...` 接入，配置无损合并、原配置快照留存、一键还原；
-2. **多源热切换** —— 锁定单一 Plan（Pinned）/ 池化故障转移（Failover）/ 逐 Query 语义路由（Smart）三种模式，切换不需要重启任何 Agent；
-3. **逐 Query 语义路由** —— 启发式快路径 + 端侧 ONNX 双头模型判定「意图 × 复杂度档位 C0–C3」，简单请求走轻量模型，难题自动升档；
-4. **Cache-Aware 会话粘性** —— 识别 tool loop 续跑轮，保护热缓存不被路由击穿；
-5. **跨厂商协议互转** —— Anthropic Messages ↔ OpenAI Chat Completions ↔ OpenAI Responses，自动清洗不兼容字段；
-6. **X-Ray 实时透视** —— 每一次请求为什么走了这个模型、耗时、用量、缓存命中，全都看得见。
+RhythmRouter is a single local endpoint (default `http://127.0.0.1:3425`) that sits between your agents and your upstream providers:
 
-## 支持的 Agent
+1. **Bind once, share one pool.** Each agent talks to `/a/{agent_id}/v1/...`. Configs are merged losslessly, the original is snapshotted, and unbinding restores it exactly.
+2. **Hot-switch routing.** `pinned` (one plan), `failover` (weighted pool with 429 cooldown and drift), or `smart` (per-query semantic routing, with a `shadow` observe-only mode).
+3. **Route every query.** A heuristic fast path plus an on-device ONNX dual-head model classify intent (`new_task` / `continue` / `redo`) and complexity (`C0`–`C3`) in ~16 ms — no Python, no cloud call.
+4. **Keep caches hot.** Cache-aware session gating detects tool-loop turns and keeps them on the current model instead of breaking the prompt cache.
+5. **Translate protocols.** Anthropic Messages ↔ OpenAI Chat Completions ↔ OpenAI Responses, with cross-vendor history sanitization.
+6. **See every decision.** X-Ray shows why a request went where it went: engine, tier probabilities, latency, tokens, cost, and cache actions.
 
-| Agent | ID | 接入方式 | 配置文件 |
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/plans.png" alt="Unified model pool" /><br/><sub><b>Unified model pool</b> — plans pooled by endpoint, priority order, weights, failover</sub></td>
+<td width="50%"><img src="docs/images/studio.png" alt="Semantic routing" /><br/><sub><b>Semantic routing</b> — C0–C3 tier bindings, fast-path rules, Cache-Aware gate, live playground</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/images/xray.png" alt="X-Ray" /><br/><sub><b>X-Ray</b> — per-request route verdict, tier distribution, cost and cache accounting, calibration feedback</sub></td>
+</tr>
+</table>
+
+> The desktop console is a local web UI embedded in the binary. Its interface is currently in Chinese; an English UI is on the [roadmap](#roadmap).
+
+## Supported agents
+
+| Agent | ID | How it connects | Config file |
 | :--- | :--- | :--- | :--- |
-| Claude Code | `claude-code` | `ANTHROPIC_BASE_URL` 指向网关 | `~/.claude/settings.json` |
-| Claude Desktop | `claude-desktop` | 推理模型清单 + 网关地址 | Claude Desktop 本地配置 |
-| Codex | `codex` | 模型目录 + provider 配置 | Codex 本地配置 |
-| DSH（DeepSeek Harness） | `dsh` | `llm-pi-ai` provider 指向网关 | `~/.dsh/profiles/<name>/cordis.patch.yml`、`~/.dsh/.env` |
-| OpenCode | `opencode` | 自定义 provider | OpenCode 本地配置 |
-| WorkBuddy | `workbuddy` | `vendor: "rhythm"` 条目 | `~/.workbuddy/models.json` |
-| ZCode | `zcode` | 模型规则 + 网关地址 | ZCode 本地配置 |
-| Antigravity | `antigravity` | Enterprise Gateway（OpenAI wire protocol） | `~/.gemini/config/config.json` |
+| Claude Code | `claude-code` | `ANTHROPIC_BASE_URL` points at the gateway | `~/.claude/settings.json` |
+| Claude Desktop | `claude-desktop` | inference model list + gateway URL | Claude Desktop local config |
+| Codex | `codex` | model catalog + provider config | Codex local config |
+| DSH (DeepSeek Harness) | `dsh` | `llm-pi-ai` provider points at the gateway | `~/.dsh/profiles/<name>/cordis.patch.yml`, `~/.dsh/.env` |
+| OpenCode | `opencode` | custom provider | OpenCode local config |
+| WorkBuddy | `workbuddy` | `vendor: "rhythm"` entry | `~/.workbuddy/models.json` |
+| ZCode | `zcode` | model rules + gateway URL | ZCode local config |
+| Antigravity | `antigravity` | Enterprise Gateway (OpenAI wire protocol) | `~/.gemini/config/config.json` |
 
-所有适配器都遵循同一套规则：
+Every adapter follows the same rules:
 
-- **无损合并**：只改 RhythmRouter 需要的字段，其余配置原样保留；绑定前把原配置写入 stash，解绑时完整还原；
-- **漂移检测**：Agent 配置被外部改动后，控制台会提示重新同步；
-- **模型列表同步**：把池里的模型、官方 context / max output 上限、思考档位写成各 Agent 认识的格式；
-- **思考强度对齐**：以 TokenRhythm 官方模型目录的 `reasoningSupportedEfforts` 为准，启动时与每 6 小时自动刷新。
+- **Lossless merge** — only the fields RhythmRouter needs are touched; everything else is preserved. The previous config is stashed before binding and restored on unbind.
+- **Drift detection** — if an agent's config changes outside RhythmRouter, the console flags it so you can re-sync.
+- **Model list & limits sync** — models, context windows, max output tokens and reasoning efforts are written in the format each agent understands.
+- **Thinking-effort alignment** — effort levels come from TokenRhythm's public model catalog (`reasoningSupportedEfforts`), refreshed at startup and every 6 hours.
 
-## 架构
+## How it works
 
 ```mermaid
 flowchart LR
-    A["Agents<br/>Claude Code · Codex · DSH · Antigravity · …"] -->|"/a/:agent_id/v1/..."| B["Gateway 入口"]
-    B --> C["协议解码 → Canonical IR"]
-    C --> D{"运行模式"}
-    D -->|"Pinned / Failover"| H["Plan 池调度 · 429 冷却与漂移"]
-    D -->|"Smart"| E["Session & Query 边界提取"]
-    E -->|"tool_result 续跑"| H
-    E -->|"新 User Query"| F["L1 启发式快路径 · L2 端侧 ONNX 双头"]
-    F --> G["Cache-Aware 门控"]
+    A["Agents<br/>Claude Code · Codex · DSH · Antigravity · …"] -->|"/a/:agent_id/v1/..."| B["Gateway entry"]
+    B --> C["Protocol decode → Canonical IR"]
+    C --> D{"Routing mode"}
+    D -->|"Pinned / Failover"| H["Plan pool · 429 cooldown & drift"]
+    D -->|"Smart"| E["Session & query boundary"]
+    E -->|"tool_result continuation"| H
+    E -->|"new user query"| F["L1 heuristic fast path · L2 on-device ONNX dual head"]
+    F --> G["Cache-Aware gate"]
     G --> H
-    H --> I["历史清洗 & 协议编码"]
-    I --> J["上游 Token Plan / API"]
-    J -->|"SSE + usage 回填"| E
-    G -.->|"异步落库 + SSE"| K["X-Ray 实时透视"]
+    H --> I["History sanitize & protocol encode"]
+    I --> J["Upstream Token Plans / APIs"]
+    J -->|"SSE + usage feedback"| E
+    G -.->|"async persist + SSE"| K["X-Ray"]
 ```
 
-更完整的设计说明见 [docs/architecture.md](docs/architecture.md)。
+### Semantic routing (Smart mode)
 
-### 语义路由（Smart 模式）
-
-| 层级 | 做什么 | 延迟 |
+| Layer | What it does | Latency |
 | :--- | :--- | :--- |
-| L0 Tool Loop | 工具结果续跑轮沿用当前模型（连续报错时自动升档） | 0 ms |
-| L1 启发式快路径 | 显式标签 `@c0`–`@c3`、极简确认词、纠错/吐槽词 | < 1 ms |
-| L2 端侧双头模型 | BERT-60M INT8 意图头（new_task / continue / redo）+ BGE-small + LightGBM-380 复杂度头（C0–C3），纯 Rust 推理、零 Python 依赖 | ~16 ms |
-| 后置护栏 | 低置信回退、能力门控（图片/超长上下文）、大上下文保底、思考档位推导 | — |
+| L0 Tool loop | Continuation turns stay on the current model (auto-upgrade after repeated tool errors) | 0 ms |
+| L1 heuristic fast path | Explicit tags `@c0`–`@c3`, trivial acknowledgements, "redo / that's wrong" detection | < 1 ms |
+| L2 on-device dual head | BERT-60M INT8 intent head (`new_task` / `continue` / `redo`) + BGE-small + LightGBM-380 complexity head (`C0`–`C3`), pure Rust inference, zero Python | ~16 ms |
+| Post-guards | low-confidence fallback, capability gate (images / oversized context), large-context floor, thinking-mode derivation | — |
 
-模型权重未就绪时自动降级到 L1 启发式打分，网关照常工作。
+If the model weights are missing, RhythmRouter degrades to the L1 heuristics — the gateway keeps working.
 
-## 安装
+## How it compares
 
-### 方式一：安装包（推荐）
+RhythmRouter focuses on the *agent-side* problem — binding many agents to one pool — while adding semantic per-query routing. It is not a general-purpose cloud LLM gateway.
 
-从 [Releases](https://github.com/TokenRhythm/RhythmRouter/releases/latest) 下载最新 Windows 安装包（已内置 OpenSquilla 语义路由模型，判断全部在本机完成）：
+| | **RhythmRouter** | LiteLLM | claude-code-router | cc-switch | OpenRouter |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Form factor | Local gateway + desktop app | Python proxy / SDK | Local proxy | Desktop config switcher | Hosted cloud router |
+| Runs locally | Yes | Yes | Yes | Yes | No |
+| Multi-agent config binding | **8 agents, stashed & restorable** | — (clients configured manually) | Claude Code only | Switches provider configs | — |
+| Multi-plan pool & failover | Yes (weights, 429 cooldown) | Yes (virtual keys, fallbacks) | — | — | Cloud-side |
+| Per-query semantic routing | **Intent + C0–C3 complexity, on-device ONNX** | Cost / latency / weight based | Custom JS router | — | Model selection by client |
+| Cache-aware session gating | Yes | — | — | — | — |
+| Protocol translation | Anthropic ↔ OpenAI Chat ↔ Responses | Many providers | Claude ↔ OpenAI | — | OpenAI-compatible |
+| Model limits & effort sync to agents | Yes | — | — | — | — |
 
-- `RhythmRouter_<version>_x64-setup.exe`（NSIS，按用户安装到 `%LOCALAPPDATA%\RhythmRouter`）
-- 或 `RhythmRouter_<version>_x64_en-US.msi`
+<sub>Comparison reflects public documentation at the time of writing (December 2026), for orientation only. Corrections are welcome via PR.</sub>
 
-> 系统要求：Windows 10 / 11 x64，WebView2 Runtime（Windows 11 已内置）。
+## Install
 
-> **安全提示**
-> - 安装包**没有代码签名**，Windows 可能弹出 SmartScreen“未知发布者”提示。请只从本仓库的 Releases 页面下载，并用仓库根目录的 `SHA256SUMS.txt` 核对安装包的 SHA-256。
-> - 网关默认只监听本机 `127.0.0.1:3425`；对话内容会发送给你自己配置的模型供应商。
-> - 接入 Agent 时会修改它的配置文件，断开/解绑时会从快照还原。详见 [SECURITY.md](SECURITY.md)。
+### Option 1 — Installer (recommended)
 
-### 方式二：独立可执行文件
+Download from [Releases](https://github.com/TokenRhythm/RhythmRouter/releases/latest):
+
+- `RhythmRouter_<version>_x64-setup.exe` (NSIS, per-user install into `%LOCALAPPDATA%\RhythmRouter`)
+- or `RhythmRouter_<version>_x64_en-US.msi`
+
+> Requires Windows 10 / 11 x64 with the WebView2 runtime (preinstalled on Windows 11).
+
+> **Security notes**
+> - Installers are **not code-signed** yet, so Windows SmartScreen may warn about an unknown publisher. Download only from this repository's Releases page and verify the SHA-256 against [`SHA256SUMS.txt`](SHA256SUMS.txt).
+> - The gateway binds to `127.0.0.1:3425` only. Conversations go to the providers *you* configure.
+> - Binding an agent modifies its config file; unbinding restores the stashed original. See [SECURITY.md](SECURITY.md).
+
+### Option 2 — Standalone executable
 
 ```powershell
 git clone https://github.com/TokenRhythm/RhythmRouter.git router
 cd router
 pwsh scripts/build-release.ps1
-# 产物：dist\RhythmRouter.exe + dist\models\
+# output: dist\RhythmRouter.exe + dist\models\
 ```
 
-双击 `RhythmRouter.exe` 即可启动网关并自动打开控制台 `http://127.0.0.1:3425/`。
+Double-click `RhythmRouter.exe` — it starts the gateway and opens the console at `http://127.0.0.1:3425/`.
 
-### 方式三：从源码构建
+### Option 3 — Build from source
 
-前置条件：Rust stable（MSVC 工具链）、Node.js 22+、pnpm 11+。
+Prerequisites: Rust stable (MSVC toolchain), Node.js 22+, pnpm 11+.
 
 ```powershell
-# 1) 构建 Web 控制台（会被内嵌进二进制）
+# 1) Build the web console (it gets embedded into the binary)
 cd web
 pnpm install
 pnpm run build
 cd ..
 
-# 2) 命令行守护进程
+# 2) CLI daemon
 cargo build --release --bin rhythm        # → target\release\rhythm.exe
 
-# 3) 桌面安装包（NSIS）
+# 3) Desktop installer (NSIS)
 npx -y @tauri-apps/cli@2 build --bundles nsis
 # → src-tauri\target\release\bundle\nsis\RhythmRouter_<version>_x64-setup.exe
 ```
 
-运行测试：
+Run the tests:
 
 ```powershell
 cargo test
 ```
 
-## 快速开始
+## Quick start
 
-1. **启动** RhythmRouter（桌面应用，或 `rhythm serve`），打开 `http://127.0.0.1:3425/`。
-2. **添加 Plan**：在「模型池」里登录 TokenRhythm 账号，或手动添加任意 OpenAI / Anthropic 兼容端点（Base URL、API Key、模型名）。
-3. **绑定 Agent**：在「Agent」页选择要接管的 Agent，点击绑定。RhythmRouter 会先快照原配置，再写入网关地址与模型清单。
-4. **同步模型列表**：添加或更新 Plan 后，点一次「同步模型列表」，让各 Agent 拿到最新的模型、上下文上限与思考档位。
-5. **重启 Agent**（部分 Agent 只在启动时读取配置，例如 Antigravity 桌面版），之后它的所有请求都会经过 RhythmRouter。
-6. 想还原时，点「解绑」即可恢复绑定前的原始配置。
+1. **Start RhythmRouter** (desktop app, or `rhythm serve`) and open `http://127.0.0.1:3425/`.
+2. **Add a plan.** Sign in to TokenRhythm in the console, or add any OpenAI / Anthropic compatible endpoint manually (base URL, API key, model).
+3. **Bind your agents.** Pick an agent on the Agents page and bind it. RhythmRouter snapshots the original config, then writes the gateway URL and model list.
+4. **Sync model lists** after adding or changing plans, so each agent picks up the latest models, context limits and reasoning efforts.
+5. **Restart the agent** if it only reads its config at launch (e.g. Antigravity desktop), and from then on all of its requests flow through RhythmRouter.
+6. Unbind at any time to restore the original config.
 
-### 路由模式
+### Routing modes
 
-| 模式 | 行为 |
+| Mode | Behavior |
 | :--- | :--- |
-| `pinned` | 固定使用某一个 Plan |
-| `failover` | 按权重在池内调度，遇到 429 / 5xx 自动冷却并漂移 |
-| `smart` | 每个新 User Query 经过语义路由选择档位与模型；可配合 `shadow` 只观察不生效 |
+| `pinned` | Always use one plan |
+| `failover` | Weighted scheduling across the pool, with 429 / 5xx cooldown and drift |
+| `smart` | Semantic per-query routing by tier and model; combine with `shadow` for observe-only |
 
-### 思考强度变体
+### Thinking-effort variants
 
-对 Antigravity 这类不支持运行时调档的 Agent，RhythmRouter 会为每个思考档位生成一条模型条目（`modelId` 形如 `rhythm/<plan>@xhigh`，`displayName` 形如 `rhythm/<plan> (XHigh)`），并在网关侧解析 `@<level>` 后缀，去掉后缀按基础模型路由并覆盖 `reasoning_effort`。
+For agents that can't switch reasoning effort at runtime (such as Antigravity), RhythmRouter lists one model entry per effort level (`modelId` like `rhythm/<plan>@xhigh`, `displayName` like `rhythm/<plan> (XHigh)`). The gateway parses the `@<level>` suffix, strips it before routing, and overrides `reasoning_effort` upstream.
 
 ## CLI
 
 ```text
 rhythm [--data-dir <DIR>] <COMMAND>
 
-serve   [--addr 127.0.0.1:3425] [--no-open]   启动网关与控制台
-agents  [--gateway URL]                       查看已检测到的 Agent 及绑定状态
-bind    <agent-id|all> [--gateway URL]        绑定 Agent
-unbind  <agent-id|all>                        还原 Agent 原始配置
+serve   [--addr 127.0.0.1:3425] [--no-open]   Start the gateway and console
+agents  [--gateway URL]                       Show detected agents and binding status
+bind    <agent-id|all> [--gateway URL]        Bind agents to the gateway
+unbind  <agent-id|all>                        Restore original agent configs
 switch  <pinned|failover|smart> [--plan ID] [--shadow true|false]
-status                                        查看当前模式与已配置的 Plan
-models  [status|download] [--mirror URL]      查看 / 下载端侧 ONNX 路由模型
+status                                        Show routing mode and configured plans
+models  [status|download] [--mirror URL]      Inspect / download on-device ONNX routing models
 ```
 
-## 环境变量
+## Environment variables
 
-| 变量 | 默认值 | 说明 |
+| Variable | Default | Description |
 | :--- | :--- | :--- |
-| `RHYTHM_DATA_DIR` | `~/.rhythm-router` | 数据目录（`rhythm.redb`、用户模型等），也可用 `--data-dir` |
-| `RHYTHM_MAX_BODY_MB` | `32` | 网关请求体上限（MiB）。Agent 每轮都会重发完整历史并内联图片，默认值远高于 axum 的 2 MB；超限返回协议风格 413 并记入 X-Ray |
-| `RUST_LOG` | `info` | 日志级别（tracing `EnvFilter` 语法） |
-| `ORT_DYLIB_PATH` | — | 手动指定 ONNX Runtime 动态库路径 |
-| `TOKENRHYTHM_ORIGIN` | `https://tokenrhythm.studio` | 仅开发/测试用：覆盖 TokenRhythm 上游地址 |
+| `RHYTHM_DATA_DIR` | `~/.rhythm-router` | Data directory (`rhythm.redb`, user models). Also `--data-dir` |
+| `RHYTHM_MAX_BODY_MB` | `32` | Gateway request body limit in MiB. Agents resend the full history with inline images every turn, so the default is far above axum's 2 MB; oversized requests get a protocol-shaped 413 and an X-Ray entry |
+| `RUST_LOG` | `info` | Log level (tracing `EnvFilter` syntax) |
+| `ORT_DYLIB_PATH` | — | Override the ONNX Runtime dynamic library path |
+| `TOKENRHYTHM_ORIGIN` | `https://tokenrhythm.studio` | Development / testing only: override the TokenRhythm upstream |
 
-## 仓库结构
+## FAQ
 
-```text
-router/
-├── src/                  # Rust 核心：adapter / gateway / protocol / pool / semantic / session / store / api
-├── src-tauri/            # Tauri v2 桌面壳（NSIS / MSI 打包）
-├── web/                  # React + Vite + Tailwind 控制台（构建后内嵌进二进制）
-├── assets/models/        # 端侧 ONNX 路由模型 + ONNX Runtime（打包进安装包）
-├── docs/architecture.md  # 架构与接口设计
-├── scripts/              # 发布脚本、模型导出脚本
-└── tests/                # 端到端与适配器测试
-```
+<details>
+<summary><b>Do I need a TokenRhythm account?</b></summary>
 
-## 贡献
+No. TokenRhythm is the default catalog used for model limits and reasoning-effort metadata, but you can add any OpenAI / Anthropic compatible endpoint manually and use RhythmRouter purely as a local gateway.
+</details>
 
-欢迎 Issue 和 PR！开始之前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要直接开公开 Issue。
+<details>
+<summary><b>Is RhythmRouter Windows-only?</b></summary>
 
-## 许可
+Today only Windows 10/11 x64 installers are published. The gateway and adapters are cross-platform Rust (the code already has macOS path handling and ONNX runtime lookup for macOS/Linux), but macOS/Linux builds are not shipped yet — it's the top roadmap item.
+</details>
 
-[MIT](LICENSE)。第三方组件与模型见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；随安装包分发的全部 Rust 依赖许可原文见 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)。
+<details>
+<summary><b>Does RhythmRouter send my data anywhere?</b></summary>
 
-RhythmRouter 是独立开源项目，与 Anthropic、OpenAI、Google 及其他被接入的 Agent / 模型厂商无关联，相关名称与商标归各自所有者所有。
+No telemetry. Requests go only to the upstream endpoints you configure. The local database (`~/.rhythm-router/rhythm.redb`) stores your settings, API keys and X-Ray logs (which include request excerpts) — protect that file like you protect your keys.
+</details>
 
----
+<details>
+<summary><b>Why does Windows SmartScreen warn me?</b></summary>
 
-## English
+The installers are not code-signed yet. Verify the download against `SHA256SUMS.txt` from this repository; code signing is on the roadmap.
+</details>
 
-**RhythmRouter** is a local-first, multi-agent LLM gateway and semantic router for Windows. One endpoint (`http://127.0.0.1:3425`) sits between your coding agents (Claude Code, Claude Desktop, Codex, DSH, OpenCode, WorkBuddy, ZCode, Antigravity) and your upstream Token Plans / API keys.
+<details>
+<summary><b>The console UI is in Chinese — can I still use it?</b></summary>
 
-- **Bind once, share one pool** — lossless config merge, stashed snapshots, one-click restore, drift detection, model-list sync.
-- **Hot-switch routing modes** — `pinned`, `failover` (weighted pool with 429 cooldown), `smart` (per-query semantic routing with an on-device ONNX dual-head model: intent + complexity tier C0–C3, ~16 ms, zero Python), plus `shadow` mode.
-- **Cache-aware session gating** — tool-loop turns stay on the current model to keep prompt caches hot.
-- **Protocol translation** — Anthropic Messages ↔ OpenAI Chat Completions ↔ OpenAI Responses, with cross-vendor history sanitization.
-- **X-Ray observability** — see why every request was routed where it was, with latency, usage and cache hits.
+Yes — the layout is icon-driven and routing is language-agnostic. An English UI is planned; PRs adding i18n infrastructure are very welcome.
+</details>
 
-**Quick start:** download the installer from Releases → open the console → add a plan → bind your agents → sync model lists → restart the agent.
+<details>
+<summary><b>Antigravity shows fewer models than my pool?</b></summary>
 
-**Build from source:** Rust stable + Node 20 + pnpm 9. `cd web && pnpm install && pnpm run build`, then `cargo build --release --bin rhythm` or `npx -y @tauri-apps/cli@2 build --bundles nsis`.
+Antigravity caps custom gateway models (32 entries). RhythmRouter expands each plan into one entry per effort level, so very large pools can exceed that cap and get truncated by Antigravity. Use fewer plans or fewer effort levels if you hit it.
+</details>
 
-Licensed under [MIT](LICENSE).
+<details>
+<summary><b>Can I run it on a server?</b></summary>
+
+It's designed as a local single-user tool and binds to `127.0.0.1` by default. Exposing the control-plane API to a network gives anyone who can reach it access to your keys — don't do that without an auth layer in front.
+</details>
+
+## Roadmap
+
+- [ ] macOS and Linux builds (gateway + desktop shell, ONNX runtime assets)
+- [ ] English UI / i18n
+- [ ] Code signing and Tauri auto-update
+- [ ] More agent adapters (tell us which one you use)
+- [ ] Docs site and a public comparison benchmark
+
+## Contributing
+
+Issues and PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). For security issues, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
+Contributions in English or Chinese are both fine.
+
+## License
+
+[MIT](LICENSE). Third-party components and models: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); full Rust dependency license texts: [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+
+RhythmRouter is an independent open-source project, not affiliated with Anthropic, OpenAI, Google or any other agent / model vendor. All product names and trademarks belong to their respective owners.
