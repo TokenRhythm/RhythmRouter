@@ -4,6 +4,18 @@
 
 ## [未发布]
 
+## [0.1.1] - 2026-12-28
+
+首个开源源码版本：从本仓库源码经 GitHub Actions 构建并发布 Windows 安装包（NSIS / MSI）。
+
+### 变更
+
+- 开源就绪：仓库结构整理，ONNX 路由模型移入 `assets/models/`，随源码与安装包分发；新增 README、LICENSE、CONTRIBUTING、SECURITY、THIRD_PARTY_NOTICES 与 Issue/PR 模板。
+- 新增 CI 工作流：`cargo fmt --check`、`cargo test`、`cargo clippy`、Web 类型检查与构建。
+- 安装包改为由 `v*` tag 触发的 GitHub Actions 自动构建，并创建 Release 草稿。
+- 修复上游拒绝思考/推理参数时的自动降级逻辑（`true || e` 逻辑冗余）。
+- 依赖更新：tokio 1.55、serde 1.0.230、serde_json 1.0.157、chrono、uuid、tracing、thiserror 等小版本；Web 端 typescript 5.9、lucide-react、@vitejs/plugin-react 小版本。
+
 ## [0.1.0] - 2026-12
 
 首个公开版本。
@@ -22,5 +34,6 @@
 - 网关请求体上限默认 32 MiB（`RHYTHM_MAX_BODY_MB` 可配），超限返回协议风格 413 并写入 X-Ray。
 - GitHub Actions：Windows 安装包构建与 Release 草稿发布、CI（fmt / test / clippy / web build）。
 
-[未发布]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.0...HEAD
+[未发布]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.0
