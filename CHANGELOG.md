@@ -7,6 +7,7 @@
 ### 新增
 
 - 公开基准测试：`bench/run_bench.py`（本地 mock 上游，测量网关开销与路由决策），结果见 `docs/benchmark.md`。
+- 新增供应商预设：OpenAI 官方 API、Google Gemini 官方 API（OpenAI 兼容端点）、MiniMax 官方 API（国内站 `api.minimax.cn/v1`）；`pricing.rs` 补齐 MiniMax M3 / M3.1-Flash 与 OpenAI `gpt-5.4-mini` / `gpt-6.x` 等子型号价目。
 
 ## [0.1.2] - 2026-12-28
 

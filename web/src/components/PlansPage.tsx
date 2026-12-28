@@ -372,6 +372,63 @@ const PRESETS: PresetDef[] = [
     suggested_models: ['doubao-1-5-lite-32k', 'doubao-seed-code', 'deepseek-v3-250324'],
   },
   {
+    key: 'openai',
+    get label() {
+      return L('OpenAI 官方 API (OpenAI Chat)', 'OpenAI official API (OpenAI Chat)');
+    },
+    name: 'OpenAI',
+    vendor: 'OpenAI',
+    category: 'official',
+    get tagline() {
+      return L('OpenAI 官方直连', 'Official OpenAI direct');
+    },
+    protocol: 'openai_chat',
+    base_url: 'https://api.openai.com/v1',
+    model_id: 'gpt-6.1-sol',
+    kind: 'pay_as_you_go',
+    weight: 0.6,
+    cache_ttl_sec: 300,
+    suggested_models: ['gpt-5.4-mini', 'gpt-6.1-sol', 'gpt-6-luna', 'gpt-5.5', 'o4-mini'],
+  },
+  {
+    key: 'gemini',
+    get label() {
+      return L('Google Gemini 官方 API (OpenAI 兼容)', 'Google Gemini official API (OpenAI compatible)');
+    },
+    name: 'Gemini',
+    vendor: 'Google',
+    category: 'official',
+    get tagline() {
+      return L('Google AI Studio · OpenAI 兼容端点', 'Google AI Studio · OpenAI-compatible endpoint');
+    },
+    protocol: 'openai_chat',
+    base_url: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    model_id: 'gemini-3.8-flash',
+    kind: 'pay_as_you_go',
+    weight: 0.15,
+    cache_ttl_sec: 300,
+    suggested_models: ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+  },
+  {
+    key: 'minimax',
+    get label() {
+      return L('MiniMax 官方 API (OpenAI Chat)', 'MiniMax official API (OpenAI Chat)');
+    },
+    name: 'MiniMax',
+    vendor: 'MiniMax',
+    category: 'official',
+    get tagline() {
+      return L('MiniMax 开放平台（国内站）', 'MiniMax open platform (China)');
+    },
+    protocol: 'openai_chat',
+    base_url: 'https://api.minimax.cn/v1',
+    model_id: 'minimax-m3',
+    kind: 'pay_as_you_go',
+    weight: 0.25,
+    cache_ttl_sec: 300,
+    suggested_models: ['minimax-m3.1-flash', 'minimax-m3', 'minimax-m2.7'],
+  },
+  {
     key: 'custom',
     get label() {
       return L('自定义 OpenAI / Anthropic 聚合站', 'Custom OpenAI / Anthropic gateway');
@@ -419,13 +476,13 @@ function shortModelLabel(modelId: string): string {
 /** Infer sensible scarcity weight (C0..C3 cost tier) from model identifier when batch-adding */
 function inferModelWeight(modelId: string, fallbackWeight: number): number {
   const m = modelId.toLowerCase();
-  if (/(flash|mini|nano|lite|haiku|8b|7b|air|turbo-latest)/.test(m)) {
+  if (/(flash|\bmini\b|\bnano\b|\blite\b|haiku|8b|7b|air|turbo-latest|luna)/.test(m)) {
     return m.includes('deepseek') ? 0.14 : 0.08;
   }
-  if (/(opus|k3|gpt-5|o3-pro|max-latest)/.test(m)) {
+  if (/(opus|k3|gpt-6|gpt-5\.5|gpt-5\.4$|o3-pro|max-latest)/.test(m)) {
     return 0.85;
   }
-  if (/(pro|r1|reasoner|thinking|k2\.6|sonnet|coder-plus|gpt-4\.1$)/.test(m)) {
+  if (/(pro|r1|reasoner|thinking|k2\.6|sonnet|coder-plus|gpt-4\.1$|minimax-m3)/.test(m)) {
     return 0.36;
   }
   return Number(fallbackWeight) || 0.25;

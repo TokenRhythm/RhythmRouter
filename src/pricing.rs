@@ -129,7 +129,26 @@ pub fn lookup_model_price(model_id: &str, fallback_weight: f64) -> ModelPrice {
         return ModelPrice::new(0.60, 0.12, 0.60, 2.20);
     }
 
-    // OpenAI family
+    // OpenAI family — named sub-variants first; the generic gpt-5 / gpt-6 rule below
+    // would otherwise swallow gpt-5.4-mini, gpt-5.4-nano, gpt-6-luna, gpt-6.1-sol, ...
+    if m.contains("gpt-6-luna") {
+        return ModelPrice::new(0.10, 0.01, 0.125, 0.50);
+    }
+    if m.contains("gpt-6.1-sol") || m.contains("gpt-6.2-sol") || m.contains("gpt-6-sol") {
+        return ModelPrice::new(2.0, 0.10, 2.50, 10.0);
+    }
+    if m.contains("gpt-5.4-mini") {
+        return ModelPrice::new(0.75, 0.075, 0.0, 4.50);
+    }
+    if m.contains("gpt-5.4-nano") {
+        return ModelPrice::new(0.20, 0.02, 0.0, 1.25);
+    }
+    if m.contains("gpt-5.5") {
+        return ModelPrice::new(5.0, 0.50, 0.0, 30.0);
+    }
+    if m.contains("gpt-5.4") {
+        return ModelPrice::new(2.50, 0.25, 0.0, 15.0);
+    }
     if m.contains("gpt-6") || m.contains("gpt-5") || m.contains("o3-pro") {
         return ModelPrice::new(5.0, 0.50, 5.0, 20.0);
     }
@@ -153,6 +172,17 @@ pub fn lookup_model_price(model_id: &str, fallback_weight: f64) -> ModelPrice {
     }
     if m.contains("gemini") && (m.contains("flash") || m.contains("lite")) {
         return ModelPrice::new(0.15, 0.0375, 0.15, 0.60);
+    }
+
+    // MiniMax family (M3 / M3.1 Flash list prices; M2.x at the same M3 list price)
+    if m.contains("minimax-m3.1-flash") || m.contains("minimax-m3.1") {
+        return ModelPrice::new(0.15, 0.015, 0.0, 0.60);
+    }
+    if m.contains("minimax-m3") {
+        return ModelPrice::new(0.30, 0.06, 0.0, 1.20);
+    }
+    if m.contains("minimax") {
+        return ModelPrice::new(0.30, 0.06, 0.375, 1.20);
     }
 
     // Generic weight-scaled fallback (weight 1.0 ~= $3/M in, $12/M out)
@@ -234,5 +264,35 @@ mod tests {
 
         let flash_cost = compute_cost_usd(&usage, flash);
         assert!(flash_cost > 0.0 && flash_cost < opus_cost * 0.05);
+    }
+
+    #[test]
+    fn prices_openai_and_minimax_variants_before_generic_families() {
+        // gpt-5.4-mini / nano and gpt-6.x sub-variants must not fall into the generic gpt-5/gpt-6 bucket.
+        let mini = lookup_model_price("gpt-5.4-mini", 0.5);
+        assert!((mini.input_per_mtok - 0.75).abs() < 1e-9);
+        assert!((mini.output_per_mtok - 4.50).abs() < 1e-9);
+
+        let nano = lookup_model_price("gpt-5.4-nano", 0.5);
+        assert!((nano.input_per_mtok - 0.20).abs() < 1e-9);
+
+        let sol = lookup_model_price("gpt-6.1-sol", 0.5);
+        assert!((sol.input_per_mtok - 2.0).abs() < 1e-9);
+        assert!((sol.output_per_mtok - 10.0).abs() < 1e-9);
+
+        let luna = lookup_model_price("gpt-6-luna", 0.5);
+        assert!((luna.output_per_mtok - 0.50).abs() < 1e-9);
+
+        // MiniMax M3 / M3.1 Flash and the M2.x family.
+        let m3 = lookup_model_price("MiniMax-M3", 0.5);
+        assert!((m3.input_per_mtok - 0.30).abs() < 1e-9);
+        assert!((m3.output_per_mtok - 1.20).abs() < 1e-9);
+
+        let m31 = lookup_model_price("minimax-m3.1-flash", 0.5);
+        assert!((m31.input_per_mtok - 0.15).abs() < 1e-9);
+        assert!((m31.output_per_mtok - 0.60).abs() < 1e-9);
+
+        let m27 = lookup_model_price("minimax-m2.7", 0.5);
+        assert!((m27.output_per_mtok - 1.20).abs() < 1e-9);
     }
 }
