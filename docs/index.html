@@ -293,7 +293,7 @@
 </nav>
 
 <header class="hero wrap" id="top">
-  <div class="kicker"><span class="dot"></span> Open source · MIT · Windows</div>
+  <div class="kicker"><span class="dot"></span> Open source · MIT · Windows · macOS · Linux</div>
   <h1>One local gateway for <span class="grad">all your coding agents</span></h1>
   <p class="sub">
     Pool multiple Token Plans behind a single endpoint. Route every query with an on-device model that reads
@@ -310,7 +310,7 @@
       Star on GitHub
     </a>
   </div>
-  <p class="meta-line">Windows 10/11 x64 · <code>RhythmRouter_0.1.1_x64-setup.exe</code> · MIT licensed</p>
+  <p class="meta-line">Windows 10/11 x64 · macOS universal · Linux x64 · <code>RhythmRouter_0.1.2_x64-setup.exe</code> · MIT licensed</p>
 
   <div class="shot-frame">
     <div class="shot-bar">
@@ -570,8 +570,8 @@ npx -y @tauri-apps/cli@2 build --bundles nsis</code></pre>
     <div class="body"><p>No. TokenRhythm is the default catalog for model limits and reasoning-effort metadata, but you can add any OpenAI / Anthropic compatible endpoint and use RhythmRouter purely as a local gateway.</p></div>
   </details>
   <details>
-    <summary>Is RhythmRouter Windows-only?</summary>
-    <div class="body"><p>Today only Windows 10/11 x64 builds are published. The gateway and adapters are cross-platform Rust — macOS/Linux builds are the top roadmap item.</p></div>
+    <summary>Which platforms are supported?</summary>
+    <div class="body"><p>Windows 10/11 x64, macOS (universal build for Apple Silicon and Intel, 10.15+) and Linux x64 (<code>.deb</code> / <code>.AppImage</code>). The macOS build is not notarized yet — right-click → Open on first launch. Desktop builds auto-update from GitHub Releases via <b>Settings → Software updates</b>.</p></div>
   </details>
   <details>
     <summary>Does it send my data anywhere?</summary>
@@ -579,7 +579,7 @@ npx -y @tauri-apps/cli@2 build --bundles nsis</code></pre>
   </details>
   <details>
     <summary>Why does SmartScreen warn me about the installer?</summary>
-    <div class="body"><p>The installers aren't code-signed yet. Download only from the Releases page and verify the SHA-256 against <code>SHA256SUMS.txt</code>. Code signing and auto-update are on the roadmap.</p></div>
+    <div class="body"><p>The installers aren't code-signed yet (and the macOS build isn't notarized). Download only from the Releases page and verify the SHA-256 against <code>SHA256SUMS.txt</code>. Auto-update is built in (Settings → Software updates, minisign-verified); code signing is on the roadmap.</p></div>
   </details>
   <details>
     <summary>How much does routing cost in latency?</summary>

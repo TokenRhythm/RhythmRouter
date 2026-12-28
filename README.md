@@ -131,13 +131,15 @@ RhythmRouter focuses on the *agent-side* problem — binding many agents to one 
 
 Download from [Releases](https://github.com/TokenRhythm/RhythmRouter/releases/latest):
 
-- `RhythmRouter_<version>_x64-setup.exe` (NSIS, per-user install into `%LOCALAPPDATA%\RhythmRouter`)
-- or `RhythmRouter_<version>_x64_en-US.msi`
+- **Windows x64**: `RhythmRouter_<version>_x64-setup.exe` (NSIS, per-user install into `%LOCALAPPDATA%\RhythmRouter`) or `RhythmRouter_<version>_x64_en-US.msi`
+- **macOS (universal, Apple Silicon + Intel)**: `RhythmRouter_<version>_universal.dmg`
+- **Linux x64**: `RhythmRouter_<version>_amd64.deb` or `RhythmRouter_<version>_amd64.AppImage`
 
-> Requires Windows 10 / 11 x64 with the WebView2 runtime (preinstalled on Windows 11).
+> Windows requires Windows 10 / 11 x64 with the WebView2 runtime (preinstalled on Windows 11); macOS requires 10.15+.
+> Desktop builds include an auto-updater: **Settings → Software updates** checks GitHub Releases, downloads, verifies the signature and restarts.
 
 > **Security notes**
-> - Installers are **not code-signed** yet, so Windows SmartScreen may warn about an unknown publisher. Download only from this repository's Releases page and verify the SHA-256 against [`SHA256SUMS.txt`](SHA256SUMS.txt).
+> - Installers are **not code-signed** yet and the macOS build is not notarized: Windows SmartScreen may warn about an unknown publisher, and on macOS you need to right-click → Open the first time. Download only from this repository's Releases page and verify the SHA-256 against [`SHA256SUMS.txt`](SHA256SUMS.txt).
 > - The gateway binds to `127.0.0.1:3425` only. Conversations go to the providers *you* configure.
 > - Binding an agent modifies its config file; unbinding restores the stashed original. See [SECURITY.md](SECURITY.md).
 
@@ -231,9 +233,9 @@ No. TokenRhythm is the default catalog used for model limits and reasoning-effor
 </details>
 
 <details>
-<summary><b>Is RhythmRouter Windows-only?</b></summary>
+<summary><b>Which platforms are supported?</b></summary>
 
-Today only Windows 10/11 x64 installers are published. The gateway and adapters are cross-platform Rust (the code already has macOS path handling and ONNX runtime lookup for macOS/Linux), but macOS/Linux builds are not shipped yet — it's the top roadmap item.
+Windows 10/11 x64, macOS (universal build for Apple Silicon and Intel, 10.15+) and Linux x64 (`.deb` / `.AppImage`) — all built from the same source by one multi-platform workflow. The macOS build is not notarized yet (right-click → Open on first launch) and the Linux build has received less testing than Windows; issues are welcome.
 </details>
 
 <details>
@@ -268,9 +270,10 @@ It's designed as a local single-user tool and binds to `127.0.0.1` by default. E
 
 ## Roadmap
 
-- [ ] macOS and Linux builds (gateway + desktop shell, ONNX runtime assets)
+- [x] macOS and Linux builds (universal macOS dmg, Linux deb/AppImage — unsigned, not notarized yet)
 - [x] English UI / i18n (English + Simplified Chinese, switchable in Settings)
-- [ ] Code signing and Tauri auto-update
+- [x] Tauri auto-update (minisign-signed updater artifacts, Settings → Software updates)
+- [ ] Code signing and macOS notarization
 - [ ] More agent adapters (tell us which one you use)
 - [ ] Docs site and a public comparison benchmark
 

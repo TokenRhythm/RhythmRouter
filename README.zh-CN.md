@@ -131,13 +131,15 @@ RhythmRouter 专注「Agent 侧」问题——把多个 Agent 绑到同一个池
 
 从 [Releases](https://github.com/TokenRhythm/RhythmRouter/releases/latest) 下载最新 Windows 安装包（已内置 OpenSquilla 语义路由模型，判断全部在本机完成）：
 
-- `RhythmRouter_<version>_x64-setup.exe`（NSIS，按用户安装到 `%LOCALAPPDATA%\RhythmRouter`）
-- 或 `RhythmRouter_<version>_x64_en-US.msi`
+- **Windows x64**：`RhythmRouter_<version>_x64-setup.exe`（NSIS，按用户安装到 `%LOCALAPPDATA%\RhythmRouter`）或 `RhythmRouter_<version>_x64_en-US.msi`
+- **macOS（universal，Apple Silicon + Intel）**：`RhythmRouter_<version>_universal.dmg`
+- **Linux x64**：`RhythmRouter_<version>_amd64.deb` 或 `RhythmRouter_<version>_amd64.AppImage`
 
-> 系统要求：Windows 10 / 11 x64，WebView2 Runtime（Windows 11 已内置）。
+> 系统要求：Windows 10 / 11 x64（WebView2 Runtime，Windows 11 已内置）或 macOS 10.15+。
+> 桌面端内置自动更新：在「设置 → 软件更新」中检查 GitHub Releases，一键下载、校验签名、安装并重启。
 
 > **安全提示**
-> - 安装包**没有代码签名**，Windows 可能弹出 SmartScreen“未知发布者”提示。请只从本仓库的 Releases 页面下载，并用仓库根目录的 `SHA256SUMS.txt` 核对安装包的 SHA-256。
+> - 安装包**没有代码签名**，macOS 构建也尚未公证：Windows 可能弹出 SmartScreen“未知发布者”提示，macOS 首次打开需右键 → 打开。请只从本仓库的 Releases 页面下载，并用仓库根目录的 `SHA256SUMS.txt` 核对安装包的 SHA-256。
 > - 网关默认只监听本机 `127.0.0.1:3425`；对话内容会发送给你自己配置的模型供应商。
 > - 接入 Agent 时会修改它的配置文件，断开/解绑时会从快照还原。详见 [SECURITY.md](SECURITY.md)。
 
@@ -231,9 +233,9 @@ models  [status|download] [--mirror URL]      查看 / 下载端侧 ONNX 路由�
 </details>
 
 <details>
-<summary><b>只支持 Windows 吗？</b></summary>
+<summary><b>支持哪些平台？</b></summary>
 
-目前只发布 Windows 10/11 x64 安装包。网关和适配器本身是跨平台 Rust（代码里已有 macOS 路径处理与 macOS/Linux 的 ONNX Runtime 查找），但 macOS/Linux 构建尚未发布，是路线图第一项。
+Windows 10/11 x64、macOS（universal 构建，同时支持 Apple Silicon 与 Intel，10.15+）和 Linux x64（`.deb` / `.AppImage`），均由同一套多平台工作流从同一份源码构建。macOS 构建暂未公证（首次打开需右键 → 打开），Linux 构建的测试覆盖不如 Windows；欢迎反馈问题。
 </details>
 
 <details>
@@ -262,9 +264,10 @@ Antigravity 对自定义网关模型有 32 条上限。RhythmRouter 会把每个
 
 ## 路线图
 
-- [ ] macOS / Linux 构建（网关 + 桌面壳 + ONNX 运行时资产）
+- [x] macOS / Linux 构建（macOS universal dmg、Linux deb / AppImage；尚未签名与公证）
 - [x] 控制台英文界面 / i18n（中 / 英双语，首次启动跟随系统语言，可在「设置 → 界面语言」即时切换）
-- [ ] 代码签名与 Tauri 自动更新
+- [x] Tauri 自动更新（minisign 签名的更新包，「设置 → 软件更新」）
+- [ ] 代码签名与 macOS 公证
 - [ ] 更多 Agent 适配器（欢迎告诉我们你在用哪个）
 - [ ] 文档站与公开对比基准
 

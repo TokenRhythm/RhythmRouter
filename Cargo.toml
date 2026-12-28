@@ -1,6 +1,6 @@
 [package]
 name = "rhythm-router"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Unified local multi-agent LLM gateway with semantic routing and Cache-Aware scheduling"
 license = "MIT"
