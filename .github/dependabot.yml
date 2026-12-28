@@ -1,5 +1,7 @@
 version: 2
 updates:
+  # Rust dependencies: only grouped minor/patch updates. Major bumps need manual
+  # migration (API breaks) and should be scheduled by maintainers.
   - package-ecosystem: cargo
     directory: /
     schedule:
@@ -8,7 +10,14 @@ updates:
     groups:
       cargo-minor-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Pinned to match OpenSquilla golden vectors (see src/semantic/model_manager.rs).
+      - dependency-name: "ort-sys"
 
+  # Web console: only grouped minor/patch updates (React 19 / TypeScript 7 / etc.
+  # are major migrations and are tracked manually).
   - package-ecosystem: npm
     directory: /web
     schedule:
@@ -17,8 +26,16 @@ updates:
     groups:
       npm-minor-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
+  # GitHub Actions: action releases are always major tag bumps (v4 -> v5), so
+  # combine them into one PR per month instead of ignoring them.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
