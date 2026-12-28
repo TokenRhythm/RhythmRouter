@@ -22,5 +22,5 @@
 - 网关请求体上限默认 32 MiB（`RHYTHM_MAX_BODY_MB` 可配），超限返回协议风格 413 并写入 X-Ray。
 - GitHub Actions：Windows 安装包构建与 Release 草稿发布、CI（fmt / test / clippy / web build）。
 
-[未发布]: https://github.com/openvictory/rhythm-router/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/openvictory/rhythm-router/releases/tag/v0.1.0
+[未发布]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.0

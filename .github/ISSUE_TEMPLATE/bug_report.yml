@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈！提交前请先搜索已有 Issue。**安全漏洞请不要在这里提交**，请按 [SECURITY.md](https://github.com/openvictory/rhythm-router/blob/main/SECURITY.md) 私下报告。
+        感谢反馈！提交前请先搜索已有 Issue。**安全漏洞请不要在这里提交**，请按 [SECURITY.md](https://github.com/TokenRhythm/RhythmRouter/blob/main/SECURITY.md) 私下报告。
   - type: input
     id: version
     attributes:

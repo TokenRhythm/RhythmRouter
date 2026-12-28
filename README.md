@@ -91,17 +91,22 @@ flowchart LR
 
 ### 方式一：安装包（推荐）
 
-从 [Releases](../../releases) 下载最新 Windows 安装包：
+从 [Releases](https://github.com/TokenRhythm/RhythmRouter/releases/latest) 下载最新 Windows 安装包（已内置 OpenSquilla 语义路由模型，判断全部在本机完成）：
 
 - `RhythmRouter_<version>_x64-setup.exe`（NSIS，按用户安装到 `%LOCALAPPDATA%\RhythmRouter`）
 - 或 `RhythmRouter_<version>_x64_en-US.msi`
 
 > 系统要求：Windows 10 / 11 x64，WebView2 Runtime（Windows 11 已内置）。
 
+> **安全提示**
+> - 安装包**没有代码签名**，Windows 可能弹出 SmartScreen“未知发布者”提示。请只从本仓库的 Releases 页面下载，并用仓库根目录的 `SHA256SUMS.txt` 核对安装包的 SHA-256。
+> - 网关默认只监听本机 `127.0.0.1:3425`；对话内容会发送给你自己配置的模型供应商。
+> - 接入 Agent 时会修改它的配置文件，断开/解绑时会从快照还原。详见 [SECURITY.md](SECURITY.md)。
+
 ### 方式二：独立可执行文件
 
 ```powershell
-git clone <repo-url> router
+git clone https://github.com/TokenRhythm/RhythmRouter.git router
 cd router
 pwsh scripts/build-release.ps1
 # 产物：dist\RhythmRouter.exe + dist\models\
@@ -198,7 +203,7 @@ router/
 
 ## 许可
 
-[MIT](LICENSE)。第三方组件与模型见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+[MIT](LICENSE)。第三方组件与模型见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；随安装包分发的全部 Rust 依赖许可原文见 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)。
 
 RhythmRouter 是独立开源项目，与 Anthropic、OpenAI、Google 及其他被接入的 Agent / 模型厂商无关联，相关名称与商标归各自所有者所有。
 
