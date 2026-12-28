@@ -125,6 +125,8 @@ RhythmRouter focuses on the *agent-side* problem — binding many agents to one 
 
 <sub>Comparison reflects public documentation at the time of writing (December 2026), for orientation only. Corrections are welcome via PR.</sub>
 
+Gateway overhead and routing decisions on a fixed prompt set are measured by [`bench/run_bench.py`](bench/run_bench.py); the latest numbers and caveats are in [docs/benchmark.md](docs/benchmark.md).
+
 ## Install
 
 ### Option 1 — Installer (recommended)
@@ -275,7 +277,8 @@ It's designed as a local single-user tool and binds to `127.0.0.1` by default. E
 - [x] Tauri auto-update (minisign-signed updater artifacts, Settings → Software updates)
 - [ ] Code signing and macOS notarization
 - [ ] More agent adapters (tell us which one you use)
-- [ ] Docs site and a public comparison benchmark
+- [x] Public gateway benchmark ([`bench/run_bench.py`](bench/run_bench.py), results in [docs/benchmark.md](docs/benchmark.md))
+- [ ] Docs site
 
 ## Contributing
 

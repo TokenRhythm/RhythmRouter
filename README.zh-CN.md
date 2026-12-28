@@ -125,6 +125,8 @@ RhythmRouter 专注「Agent 侧」问题——把多个 Agent 绑到同一个池
 
 <sub>对比基于撰写时（2026 年 12 月）各项目的公开文档，仅供参考；如有出入欢迎 PR 指正。</sub>
 
+网关开销与路由决策由 [`bench/run_bench.py`](bench/run_bench.py) 在固定提示集上测量；最新数据与说明见 [docs/benchmark.md](docs/benchmark.md)。
+
 ## 安装
 
 ### 方式一：安装包（推荐）
@@ -269,7 +271,8 @@ Antigravity 对自定义网关模型有 32 条上限。RhythmRouter 会把每个
 - [x] Tauri 自动更新（minisign 签名的更新包，「设置 → 软件更新」）
 - [ ] 代码签名与 macOS 公证
 - [ ] 更多 Agent 适配器（欢迎告诉我们你在用哪个）
-- [ ] 文档站与公开对比基准
+- [x] 公开网关基准测试（[`bench/run_bench.py`](bench/run_bench.py)，结果见 [docs/benchmark.md](docs/benchmark.md)）
+- [ ] 文档站
 
 ## 贡献
 

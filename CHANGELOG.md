@@ -4,6 +4,10 @@
 
 ## [未发布]
 
+### 新增
+
+- 公开基准测试：`bench/run_bench.py`（本地 mock 上游，测量网关开销与路由决策），结果见 `docs/benchmark.md`。
+
 ## [0.1.2] - 2026-12-28
 
 ### 新增
@@ -21,16 +25,6 @@
 ### 说明
 
 - Windows 安装包仍未做代码签名，macOS 构建未做公证：Windows 可能弹 SmartScreen 提示，macOS 首次打开需右键 → 打开；代码签名与公证在路线图上。
-
-### 新增
-
-- 控制台英文界面：中 / 英双语，首次启动跟随系统语言，可在「设置 → 界面语言」即时切换，无需重启；英文 README、落地页与演示 GIF 改用英文界面截图（`docs/images/en/`、`docs/images/demo.en.gif`）。
-- 新增演示 GIF（`docs/images/demo.gif` 中文、`docs/images/demo.en.gif` 英文）。
-
-### 变更
-
-- 依赖安全升级：zip 2.6.1 → 9.10.1，修复全部 Dependabot 告警；`extract_single_zip_entry` 适配 zip 9 的 `ZipFile::name()` 返回值并新增单元测试。
-- 更新 `THIRD_PARTY_LICENSES.txt`（zip 9.10.1、zlib-rs 0.6.10、constant_time_eq、typed-path、zeroize_derive）。
 
 ## [0.1.1] - 2026-12-28
 
