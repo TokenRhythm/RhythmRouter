@@ -116,7 +116,7 @@ pwsh scripts/build-release.ps1
 
 ### 方式三：从源码构建
 
-前置条件：Rust stable（MSVC 工具链）、Node.js 20+、pnpm 9+。
+前置条件：Rust stable（MSVC 工具链）、Node.js 22+、pnpm 11+。
 
 ```powershell
 # 1) 构建 Web 控制台（会被内嵌进二进制）

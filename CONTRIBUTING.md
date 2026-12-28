@@ -6,7 +6,7 @@
 
 - Windows 10 / 11 x64
 - Rust stable（MSVC 工具链）：<https://rustup.rs>
-- Node.js 20+ 与 pnpm 9+
+- Node.js 22+ 与 pnpm 11+
 - 可选：`npx -y @tauri-apps/cli@2` 用于桌面壳打包
 
 ```powershell
