@@ -1,6 +1,16 @@
-import { Copy, Moon, Sun, Monitor, Languages } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Copy, Download, Languages, Monitor, Moon, RefreshCw, Sun } from 'lucide-react';
+import { IS_TAURI, tauriInvoke } from '../api';
 import { L, setLang, useLang, type Lang } from '../i18n';
 import type { ModelsOverview, Plan, RoutingConfig } from '../types';
+
+interface UpdateInfo {
+  available: boolean;
+  currentVersion: string;
+  version?: string | null;
+  notes?: string | null;
+  date?: string | null;
+}
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -23,6 +33,44 @@ export function SettingsPage({
 }: Props) {
   const lang = useLang();
   const origin = window.location.origin;
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+  const [updateState, setUpdateState] = useState<
+    'idle' | 'checking' | 'latest' | 'available' | 'installing' | 'error'
+  >('idle');
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!IS_TAURI) return;
+    tauriInvoke<string>('app_version')
+      .then(setAppVersion)
+      .catch(() => {});
+  }, []);
+
+  const checkUpdate = async () => {
+    setUpdateState('checking');
+    setUpdateError(null);
+    try {
+      const info = await tauriInvoke<UpdateInfo>('check_update');
+      setUpdateInfo(info);
+      if (info.currentVersion) setAppVersion(info.currentVersion);
+      setUpdateState(info.available ? 'available' : 'latest');
+    } catch (e) {
+      setUpdateError((e as Error).message || String(e));
+      setUpdateState('error');
+    }
+  };
+
+  const installUpdate = async () => {
+    setUpdateState('installing');
+    setUpdateError(null);
+    try {
+      await tauriInvoke('install_update');
+    } catch (e) {
+      setUpdateError((e as Error).message || String(e));
+      setUpdateState('error');
+    }
+  };
 
   const copyText = async (txt: string, label: string) => {
     try {
@@ -155,6 +203,73 @@ export function SettingsPage({
             ))}
           </div>
         </div>
+
+        {IS_TAURI && (
+          <div className="p-4 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <div className="font-semibold">
+                {L('软件更新', 'Software updates')}
+                {appVersion && (
+                  <span className="font-mono text-[11px] text-[var(--muted-foreground)] ml-1.5">
+                    v{appVersion}
+                  </span>
+                )}
+              </div>
+              <div className="text-[var(--muted-foreground)] mt-0.5 break-words">
+                {updateState === 'idle' &&
+                  L(
+                    '通过 GitHub Releases 检查新版本，下载并安装后自动重启',
+                    'Check GitHub Releases for a newer build; download, install and restart automatically',
+                  )}
+                {updateState === 'checking' && L('正在检查更新...', 'Checking for updates...')}
+                {updateState === 'latest' &&
+                  L('已是最新版本。', "You're on the latest version.")}
+                {updateState === 'available' && (
+                  <>
+                    {L(
+                      `发现新版本 v${updateInfo?.version || ''}`,
+                      `New version v${updateInfo?.version || ''} is available`,
+                    )}
+                    {updateInfo?.notes ? ` — ${updateInfo.notes}` : ''}
+                  </>
+                )}
+                {updateState === 'installing' &&
+                  L(
+                    '正在下载并安装，完成后应用会自动重启...',
+                    'Downloading and installing — the app will restart automatically...',
+                  )}
+                {updateState === 'error' &&
+                  L(`检查更新失败：${updateError || ''}`, `Update failed: ${updateError || ''}`)}
+              </div>
+            </div>
+            <div className="shrink-0">
+              {updateState === 'available' ? (
+                <button
+                  onClick={installUpdate}
+                  className="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {L('下载并安装', 'Download & install')}
+                </button>
+              ) : (
+                <button
+                  onClick={checkUpdate}
+                  disabled={updateState === 'checking' || updateState === 'installing'}
+                  className="h-8 px-3 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] font-medium inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${
+                      updateState === 'checking' || updateState === 'installing'
+                        ? 'animate-spin'
+                        : ''
+                    }`}
+                  />
+                  {L('检查更新', 'Check for updates')}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="p-4 flex items-center justify-between gap-4">
           <div>

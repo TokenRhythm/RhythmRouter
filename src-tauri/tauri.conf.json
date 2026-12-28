@@ -4,8 +4,14 @@
   "version": "0.1.1",
   "identifier": "studio.tokenrhythm.rhythmrouter",
   "build": {
-    "beforeDevCommand": { "script": "pnpm run dev", "cwd": "../web" },
-    "beforeBuildCommand": { "script": "pnpm run build", "cwd": "../web" },
+    "beforeDevCommand": {
+      "script": "pnpm run dev",
+      "cwd": "../web"
+    },
+    "beforeBuildCommand": {
+      "script": "pnpm run build",
+      "cwd": "../web"
+    },
     "devUrl": "http://localhost:5173",
     "frontendDist": "../web/dist"
   },
@@ -29,11 +35,16 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
+      "icons/icon.icns",
       "icons/icon.ico"
     ],
     "resources": {
@@ -50,9 +61,23 @@
     "windows": {
       "nsis": {
         "displayLanguageSelector": false,
-        "languages": ["SimpChinese", "English"],
+        "languages": [
+          "SimpChinese",
+          "English"
+        ],
         "installMode": "currentUser"
       }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJFOUJEMjA2NjNDQUVFREQKUldUZDdzcGpCdEtidnZ6TW1FVFRZaUcrT3JTOHBReXlhcG5YcE9BU1ZhNUczSy9PL215dzFvNlYK",
+      "endpoints": [
+        "https://github.com/TokenRhythm/RhythmRouter/releases/latest/download/latest.json"
+      ]
     }
   }
 }

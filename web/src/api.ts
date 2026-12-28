@@ -13,6 +13,20 @@ import type {
 } from './types';
 import { L } from './i18n';
 
+type TauriInternals = {
+  invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+};
+
+/** Invoke a Tauri command exposed by the desktop shell (no-op outside Tauri). */
+export async function tauriInvoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const internals = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals })
+    .__TAURI_INTERNALS__;
+  if (!internals?.invoke) {
+    throw new Error(L('仅桌面端可用', 'Only available in the desktop app'));
+  }
+  return internals.invoke(cmd, args ?? {}) as Promise<T>;
+}
+
 export const IS_TAURI =
   typeof window !== 'undefined' &&
   (window.location.protocol === 'tauri:' ||

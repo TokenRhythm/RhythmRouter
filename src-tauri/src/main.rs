@@ -4,12 +4,14 @@ use rhythm_router::adapter::AgentRegistry;
 use rhythm_router::build_app;
 use rhythm_router::gateway::AppState;
 use rhythm_router::store::Store;
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Manager, WindowEvent,
 };
+use tauri_plugin_updater::UpdaterExt;
 use tracing_subscriber::EnvFilter;
 
 const GATEWAY_ADDR: &str = "127.0.0.1:3425";
@@ -123,6 +125,66 @@ fn spawn_embedded_gateway() {
     });
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInfo {
+    available: bool,
+    current_version: String,
+    version: Option<String>,
+    notes: Option<String>,
+    date: Option<String>,
+}
+
+#[tauri::command]
+fn app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[tauri::command]
+async fn check_update(app: tauri::AppHandle) -> Result<UpdateInfo, String> {
+    let current_version = app.package_info().version.to_string();
+    let update = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(match update {
+        Some(u) => UpdateInfo {
+            available: true,
+            current_version,
+            version: Some(u.version.clone()),
+            notes: u.body.clone(),
+            date: u.date.as_ref().map(|d| d.to_string()),
+        },
+        None => UpdateInfo {
+            available: false,
+            current_version,
+            version: None,
+            notes: None,
+            date: None,
+        },
+    })
+}
+
+#[tauri::command]
+async fn install_update(app: tauri::AppHandle) -> Result<(), String> {
+    let update = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| e.to_string())?;
+    if let Some(update) = update {
+        update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(|e| e.to_string())?;
+        app.restart();
+    }
+    Ok(())
+}
+
 fn show_main_window(app: &tauri::AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.unminimize();
@@ -141,6 +203,12 @@ fn main() {
     spawn_embedded_gateway();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            app_version,
+            check_update,
+            install_update
+        ])
         .setup(|app| {
             let show_item =
                 MenuItem::with_id(app, "show", "打开 RhythmRouter 控制台", true, None::<&str>)?;
