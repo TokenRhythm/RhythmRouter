@@ -40,6 +40,10 @@ RhythmRouter 是一个跑在本机的单一入口（默认 `http://127.0.0.1:342
 
 ## 截图
 
+**演示** —— 在路由试跑台里输入一个问题，再到 X-Ray 里看它如何决策：
+
+![演示 — 路由试跑台与 X-Ray](docs/images/demo.gif)
+
 <table>
 <tr>
 <td width="50%"><img src="docs/images/plans.png" alt="统一模型池" /><br/><sub><b>统一模型池</b> — 按端点聚合、优先级、权重与故障顺延</sub></td>

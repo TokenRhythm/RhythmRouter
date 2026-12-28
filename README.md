@@ -42,6 +42,10 @@ RhythmRouter is a single local endpoint (default `http://127.0.0.1:3425`) that s
 
 ## Screenshots
 
+**Demo** — try a query in the routing playground and watch X-Ray log the decisions:
+
+![Demo — routing playground and X-Ray](docs/images/demo.gif)
+
 <table>
 <tr>
 <td width="50%"><img src="docs/images/plans.png" alt="Unified model pool" /><br/><sub><b>Unified model pool</b> — plans pooled by endpoint, priority order, weights, failover</sub></td>
