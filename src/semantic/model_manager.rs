@@ -575,7 +575,12 @@ fn extract_single_zip_entry(zip_bytes: &[u8], entry_suffix: &str, dest: &Path) -
     let mut archive = zip::ZipArchive::new(reader)?;
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
-        let name = entry.name().replace('\\', "/");
+        // zip 9 returns a Result here: skip entries whose name is not valid UTF-8
+        // instead of aborting the whole extraction.
+        let name = match entry.name() {
+            Ok(n) => n.replace('\\', "/"),
+            Err(_) => continue,
+        };
         if name.eq_ignore_ascii_case(entry_suffix) || name.ends_with(entry_suffix) {
             let mut buf = Vec::with_capacity(entry.size() as usize);
             entry.read_to_end(&mut buf)?;
@@ -647,4 +652,80 @@ fn file_non_empty(path: &Path) -> bool {
 
 fn file_size(path: &Path) -> u64 {
     fs::metadata(path).map(|m| m.len()).unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use zip::write::SimpleFileOptions;
+    use zip::{CompressionMethod, ZipWriter};
+
+    fn build_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        for (name, data) in entries {
+            writer.start_file(*name, options).unwrap();
+            writer.write_all(data).unwrap();
+        }
+        writer.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn extracts_matching_nested_entry_from_deflated_archive() {
+        let payload = b"fake-onnxruntime-dll-bytes".repeat(64);
+        let zip = build_zip(&[
+            ("README.md", b"readme"),
+            ("runtimes/win-x64/native/onnxruntime.dll", &payload),
+        ]);
+        let dir = crate::adapter::test_tempdir();
+        let dest = dir.path().join("runtime").join("onnxruntime.dll");
+        // download_ort_runtime creates the runtime dir before extracting.
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+
+        extract_single_zip_entry(&zip, "runtimes/win-x64/native/onnxruntime.dll", &dest).unwrap();
+
+        assert_eq!(fs::read(&dest).unwrap(), payload);
+        assert!(!append_part_ext(&dest).exists());
+    }
+
+    #[test]
+    fn extracts_entry_written_with_backslash_separators() {
+        let zip = build_zip(&[(
+            "runtimes\\osx-arm64\\native\\libonnxruntime.dylib",
+            b"dylib",
+        )]);
+        let dir = crate::adapter::test_tempdir();
+        let dest = dir.path().join("libonnxruntime.dylib");
+
+        extract_single_zip_entry(
+            &zip,
+            "runtimes/osx-arm64/native/libonnxruntime.dylib",
+            &dest,
+        )
+        .unwrap();
+
+        assert_eq!(fs::read(&dest).unwrap(), b"dylib");
+    }
+
+    #[test]
+    fn missing_entry_is_an_error_and_leaves_no_destination() {
+        let zip = build_zip(&[("README.md", b"readme")]);
+        let dir = crate::adapter::test_tempdir();
+        let dest = dir.path().join("onnxruntime.dll");
+
+        let err = extract_single_zip_entry(&zip, "runtimes/win-x64/native/onnxruntime.dll", &dest)
+            .unwrap_err();
+
+        assert!(err.to_string().contains("archive did not contain"));
+        assert!(!dest.exists());
+    }
+
+    #[test]
+    fn corrupt_archive_is_an_error() {
+        let dir = crate::adapter::test_tempdir();
+        let dest = dir.path().join("onnxruntime.dll");
+
+        assert!(extract_single_zip_entry(b"not a zip", "onnxruntime.dll", &dest).is_err());
+        assert!(!dest.exists());
+    }
 }
