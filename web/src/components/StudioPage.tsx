@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, Play, RefreshCw } from 'lucide-react';
 import { api } from '../api';
+import { L } from '../i18n';
 import type {
   CachePolicy,
   ModelsOverview,
@@ -18,12 +19,14 @@ interface Props {
   onToast: (msg: string) => void;
 }
 
-const TIER_INFO: Record<string, { title: string; thinking: string }> = {
-  C0: { title: '极简 / 寒暄 / 确认', thinking: 'T0 · 关闭' },
-  C1: { title: '常规问答 / 注释改写', thinking: 'T1 · Low' },
-  C2: { title: '复杂编码 / 多文件 Debug', thinking: 'T2 · Medium' },
-  C3: { title: '架构设计 / 深度并发推理', thinking: 'T3 · High' },
-};
+function tierInfo(): Record<string, { title: string; thinking: string }> {
+  return {
+    C0: { title: L('极简 / 寒暄 / 确认', 'Trivial / chit-chat / ack'), thinking: L('T0 · 关闭', 'T0 · off') },
+    C1: { title: L('常规问答 / 注释改写', 'Everyday Q&A / comments'), thinking: 'T1 · Low' },
+    C2: { title: L('复杂编码 / 多文件 Debug', 'Complex code / multi-file debug'), thinking: 'T2 · Medium' },
+    C3: { title: L('架构设计 / 深度并发推理', 'Architecture / deep concurrency'), thinking: 'T3 · High' },
+  };
+}
 
 interface PlaygroundPreset {
   label: string;
@@ -33,19 +36,20 @@ interface PlaygroundPreset {
   previousAnswer?: string;
 }
 
-const QUICK_PROMPTS: PlaygroundPreset[] = [
+function quickPrompts(): PlaygroundPreset[] {
+  return [
   {
-    label: '首轮·闲聊',
+    label: L('首轮·闲聊', 'First · chit-chat'),
     query: '你是什么模型',
     prevTier: '',
   },
   {
-    label: '首轮·并发死锁',
+    label: L('首轮·并发死锁', 'First · deadlock'),
     query: '线上 Rust axum 服务在高并发下出现 redb 写锁死锁和 Tokio 任务饥饿，请帮我设计无锁异步队列+批量刷盘架构并给出完整迁移方案',
     prevTier: '',
   },
   {
-    label: '多轮·continue',
+    label: L('多轮·continue', 'Turn · continue'),
     query: '继续把淘汰逻辑补完整',
     prevTier: 'C1',
     historyUser: '请用 Rust 写一个 LRU 缓存的基本结构',
@@ -53,25 +57,26 @@ const QUICK_PROMPTS: PlaygroundPreset[] = [
       '好的，下面给出基于 HashMap 和双向链表索引的 Rust LRU 缓存核心结构体定义：\n```rust\nstruct LruCache<K, V> { cap: usize, map: HashMap<K, usize> }\n```\n接下来我可以继续补充 get/put 和淘汰逻辑。',
   },
   {
-    label: '多轮·redo 升级',
+    label: L('多轮·redo 升级', 'Turn · redo upgrade'),
     query: '不对，完全漏了 Upgrade 和 Connection 头，重新写一遍',
     prevTier: 'C1',
     historyUser: '帮我写一个 Nginx 反向代理配置，支持 WebSocket',
     previousAnswer: '可以在 location 里加上 proxy_pass http://127.0.0.1:8080; 即可。',
   },
   {
-    label: '多轮·切新任务',
+    label: L('多轮·切新任务', 'Turn · new task'),
     query: '换个任务，请帮我设计一个支持多租户隔离的 SaaS 权限与分布式限流架构',
     prevTier: 'C0',
     historyUser: '你是什么模型',
     previousAnswer: '我是轻量助手模型，有什么可以帮你？',
   },
   {
-    label: '@c3 标签',
+    label: L('@c3 标签', '@c3 tag'),
     query: '@c3 重新设计鉴权系统',
     prevTier: '',
   },
-];
+  ];
+}
 
 export function StudioPage({
   config,
@@ -211,10 +216,15 @@ export function StudioPage({
     setDownloading(true);
     try {
       await api.downloadModels();
-      onToast('已启动同步与校验 OpenSquilla 授权双头模型 + ONNX Runtime');
+      onToast(
+        L(
+          '已启动同步与校验 OpenSquilla 授权双头模型 + ONNX Runtime',
+          'Started syncing and verifying the OpenSquilla dual-head models + ONNX Runtime',
+        ),
+      );
       await onRefreshModels();
     } catch (e) {
-      onToast(`同步启动失败：${(e as Error).message}`);
+      onToast(L(`同步启动失败：${(e as Error).message}`, `Failed to start sync: ${(e as Error).message}`));
     } finally {
       setDownloading(false);
     }
@@ -223,10 +233,10 @@ export function StudioPage({
   const handleReloadModels = async () => {
     try {
       const res = await api.reloadModels();
-      onToast(`模型已热重载 · 当前引擎：${res.active_engine}`);
+      onToast(L(`模型已热重载 · 当前引擎：${res.active_engine}`, `Models hot-reloaded · active engine: ${res.active_engine}`));
       await onRefreshModels();
     } catch (e) {
-      onToast(`重载失败：${(e as Error).message}`);
+      onToast(L(`重载失败：${(e as Error).message}`, `Reload failed: ${(e as Error).message}`));
     }
   };
 
@@ -236,11 +246,16 @@ export function StudioPage({
     <div className="space-y-4">
       {config.active_mode !== 'smart' && (
         <div className="rounded-lg border border-[var(--border)] surface-subtle px-3.5 py-2 text-xs text-[var(--muted-foreground)]">
-          当前全局运行在「
+          {L('当前全局运行在「', 'Global mode is currently "')}
           <span className="text-[var(--foreground)] font-medium">
-            {config.failover_on_error !== false ? '429 自动顺延' : '严格直连'}
+            {config.failover_on_error !== false
+              ? L('429 自动顺延', '429 auto-failover')
+              : L('严格直连', 'strict direct')}
           </span>
-          」模式；以下策略与试跑台可提前配置调试，打开右上角开关即刻接管生效。
+          {L(
+            '」模式；以下策略与试跑台可提前配置调试，打开右上角开关即刻接管生效。',
+            '". The policy below and the playground can be configured ahead of time; flip the switch in the top-right corner to take over.',
+          )}
         </div>
       )}
 
@@ -250,9 +265,9 @@ export function StudioPage({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">
-              C0 – C3 档位与 Plan 绑定
+              {L('C0 – C3 档位与 Plan 绑定', 'C0 – C3 tiers & plan binding')}
             </h2>
-            <span className="text-xs text-[var(--muted-foreground)]">429 自动切同档兜底</span>
+            <span className="text-xs text-[var(--muted-foreground)]">{L('429 自动切同档兜底', '429 falls back to the tier fallback')}</span>
           </div>
 
           <div className="space-y-2">
@@ -273,21 +288,21 @@ export function StudioPage({
                       {t}
                     </span>
                     <div>
-                      <div className="font-medium">{TIER_INFO[t].title}</div>
+                      <div className="font-medium">{tierInfo()[t].title}</div>
                       <div className="text-[var(--muted-foreground)]">
-                        思考强度 {TIER_INFO[t].thinking}
+                        {L('思考强度', 'Thinking')} {tierInfo()[t].thinking}
                       </div>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
-                      主力
+                      {L('主力', 'Primary')}
                       <select
                         value={slot.primary_plan_id || ''}
                         onChange={(e) => updateTierSlot(t, 'primary_plan_id', e.target.value)}
                         className="h-7 bg-[var(--background)] border border-[var(--border)] rounded-md px-2 text-xs text-[var(--foreground)]"
                       >
-                        <option value="">自动（按池顺序）</option>
+                        <option value="">{L('自动（按池顺序）', 'Auto (pool order)')}</option>
                         {enabledPlans.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name}
@@ -296,13 +311,13 @@ export function StudioPage({
                       </select>
                     </label>
                     <label className="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
-                      兜底
+                      {L('兜底', 'Fallback')}
                       <select
                         value={slot.fallback_plan_id || ''}
                         onChange={(e) => updateTierSlot(t, 'fallback_plan_id', e.target.value)}
                         className="h-7 bg-[var(--background)] border border-[var(--border)] rounded-md px-2 text-xs text-[var(--foreground)]"
                       >
-                        <option value="">无</option>
+                        <option value="">{L('无', 'None')}</option>
                         {enabledPlans.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name}
@@ -321,7 +336,7 @@ export function StudioPage({
           {/* Fast Path */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold">启发式快路径</span>
+              <span className="text-xs font-semibold">{L('启发式快路径', 'Heuristic fast path')}</span>
               <span className="chip-neutral text-xs px-1.5 py-0.5 rounded-full font-mono">
                 &lt;1ms
               </span>
@@ -329,7 +344,7 @@ export function StudioPage({
             <div className="space-y-2 text-xs">
               <label className="flex items-center justify-between cursor-pointer">
                 <span>
-                  显式标签 (<code>@c0</code>~<code>@c3</code>)
+                  {L('显式标签', 'Explicit tags')} (<code>@c0</code>–<code>@c3</code>)
                 </span>
                 <input
                   type="checkbox"
@@ -339,7 +354,7 @@ export function StudioPage({
                 />
               </label>
               <label className="flex items-center justify-between cursor-pointer">
-                <span>极简确认直走 C0 (收到/ok)</span>
+                <span>{L('极简确认直走 C0 (收到/ok)', 'Trivial acknowledgements go straight to C0 (ok / got it)')}</span>
                 <input
                   type="checkbox"
                   checked={config.fastpath.enable_trivial_ack}
@@ -348,7 +363,7 @@ export function StudioPage({
                 />
               </label>
               <label className="flex items-center justify-between cursor-pointer">
-                <span>纠错/报错词自动 redo 升档</span>
+                <span>{L('纠错/报错词自动 redo 升档', 'Corrections / error reports trigger a redo upgrade')}</span>
                 <input
                   type="checkbox"
                   checked={config.fastpath.enable_redo_upgrade}
@@ -357,7 +372,7 @@ export function StudioPage({
                 />
               </label>
               <label className="flex items-center justify-between cursor-pointer">
-                <span>Tool Loop 续跑强制粘性</span>
+                <span>{L('Tool Loop 续跑强制粘性', 'Tool-loop continuations stay sticky')}</span>
                 <input
                   type="checkbox"
                   checked={config.fastpath.enable_tool_loop_sticky}
@@ -371,9 +386,9 @@ export function StudioPage({
           {/* Cache-Aware */}
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold">Cache-Aware 门控</span>
+              <span className="text-xs font-semibold">{L('Cache-Aware 门控', 'Cache-aware gate')}</span>
               <span className="chip-success text-xs px-1.5 py-0.5 rounded-full">
-                {config.cache_policy === 'off' ? 'OpenSquilla 原生' : '防击穿'}
+                {config.cache_policy === 'off' ? L('OpenSquilla 原生', 'OpenSquilla native') : L('防击穿', 'Cache guard')}
               </span>
             </div>
             <div className="space-y-1.5 text-xs">
@@ -385,7 +400,7 @@ export function StudioPage({
                   onChange={() => setCachePolicy('off')}
                   className="accent-[var(--primary)]"
                 />
-                <span>关闭（严格 OpenSquilla 原生策略，仅保护 Tool Loop）</span>
+                <span>{L('关闭（严格 OpenSquilla 原生策略，仅保护 Tool Loop）', 'Off (strict OpenSquilla policy, protects tool loops only)')}</span>
               </label>
               <label className="flex items-center gap-2 p-1.5 rounded-lg border border-[var(--border)] cursor-pointer">
                 <input
@@ -395,7 +410,7 @@ export function StudioPage({
                   onChange={() => setCachePolicy('economic')}
                   className="accent-[var(--primary)]"
                 />
-                <span>经济模式（含输出成本摊销，净省 ≥ 阈值即切）</span>
+                <span>{L('经济模式（含输出成本摊销，净省 ≥ 阈值即切）', 'Economic (amortizes output cost; switch when net saving ≥ threshold)')}</span>
               </label>
               <label className="flex items-center gap-2 p-1.5 rounded-lg border border-[var(--border)] cursor-pointer">
                 <input
@@ -405,12 +420,12 @@ export function StudioPage({
                   onChange={() => setCachePolicy('conservative')}
                   className="accent-[var(--primary)]"
                 />
-                <span>保守模式（热缓存内不降档）</span>
+                <span>{L('保守模式（热缓存内不降档）', 'Conservative (never downgrade inside a warm cache)')}</span>
               </label>
               {config.cache_policy === 'economic' && (
                 <div className="pt-1 space-y-1">
                   <div className="flex justify-between text-[var(--muted-foreground)]">
-                    <span>最小净省阈值</span>
+                    <span>{L('最小净省阈值', 'Minimum net saving')}</span>
                     <span className="font-mono text-[var(--foreground)]">
                       {Math.round(config.cache_margin * 100)}%
                     </span>
@@ -434,9 +449,9 @@ export function StudioPage({
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="font-semibold">多轮意图判定阈值（BERT-60）</span>
+              <span className="font-semibold">{L('多轮意图判定阈值（BERT-60）', 'Multi-turn intent thresholds (BERT-60)')}</span>
               <span className="ml-2 text-[11px] text-[var(--muted-foreground)]">
-                纯概率阈值调控，无硬编码词表
+                {L('纯概率阈值调控，无硬编码词表', 'pure probability thresholds — no hard-coded phrase lists')}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -444,20 +459,20 @@ export function StudioPage({
                 onClick={() => setIntentThresholds(0.06, 0.85)}
                 className="px-2 py-0.5 rounded-md border border-[var(--border)] surface-subtle hover:border-[var(--foreground)] cursor-pointer text-[11px]"
               >
-                推荐平衡 (6% / 85%)
+                {L('推荐平衡 (6% / 85%)', 'Recommended (6% / 85%)')}
               </button>
               <button
                 onClick={() => setIntentThresholds(0.01, 0.25)}
                 className="px-2 py-0.5 rounded-md border border-[var(--border)] surface-subtle hover:border-[var(--foreground)] cursor-pointer text-[11px]"
               >
-                OpenSquilla 原生 (1% / 25%)
+                {L('OpenSquilla 原生 (1% / 25%)', 'OpenSquilla native (1% / 25%)')}
               </button>
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <div className="flex justify-between">
-                <span className="text-[var(--muted-foreground)]">切新任务阈值 (p_new)</span>
+                <span className="text-[var(--muted-foreground)]">{L('切新任务阈值 (p_new)', 'New-task threshold (p_new)')}</span>
                 <span className="font-mono font-medium">
                   {Math.round((config.intent_new_task_threshold ?? 0.06) * 100)}%
                 </span>
@@ -477,12 +492,12 @@ export function StudioPage({
                 className="w-full accent-[var(--primary)]"
               />
               <div className="text-[11px] text-[var(--muted-foreground)]">
-                p_new ≥ 阈值才切新任务重算档位，调高可防短回复（如 &quot;python&quot;）误降档
+                {L('p_new ≥ 阈值才切新任务重算档位，调高可防短回复（如 "python"）误降档', 'A new task (and fresh tier) is only chosen when p_new ≥ threshold; raise it to stop short replies like "python" from downgrading')}
               </div>
             </div>
             <div className="space-y-1">
               <div className="flex justify-between">
-                <span className="text-[var(--muted-foreground)]">纠错升档阈值 (p_redo)</span>
+                <span className="text-[var(--muted-foreground)]">{L('纠错升档阈值 (p_redo)', 'Redo-upgrade threshold (p_redo)')}</span>
                 <span className="font-mono font-medium">
                   {Math.round((config.intent_redo_threshold ?? 0.85) * 100)}%
                 </span>
@@ -502,7 +517,7 @@ export function StudioPage({
                 className="w-full accent-[var(--primary)]"
               />
               <div className="text-[11px] text-[var(--muted-foreground)]">
-                p_redo ≥ 阈值才触发 +1 档纠错升级，调高可防故障现象描述误升档
+                {L('p_redo ≥ 阈值才触发 +1 档纠错升级，调高可防故障现象描述误升档', 'A +1 tier correction upgrade only triggers when p_redo ≥ threshold; raise it to stop bug descriptions from upgrading')}
               </div>
             </div>
           </div>
@@ -515,9 +530,9 @@ export function StudioPage({
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 space-y-2.5 text-xs">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="font-semibold">OpenSquilla 端侧双头路由引擎</div>
+              <div className="font-semibold">{L('OpenSquilla 端侧双头路由引擎', 'OpenSquilla on-device dual-head engine')}</div>
               <div className="text-[11px] font-mono text-[var(--muted-foreground)]">
-                router-bert60-int8-intent-lightgbm-tier-v1 · 纯 Rust 零 Python 依赖
+                router-bert60-int8-intent-lightgbm-tier-v1 · {L('纯 Rust 零 Python 依赖', 'pure Rust, no Python')}
               </div>
             </div>
             <span
@@ -546,7 +561,7 @@ export function StudioPage({
                     a.ready ? 'chip-success' : 'chip-warning'
                   }`}
                 >
-                  {a.ready ? '就绪' : '未同步'}
+                  {a.ready ? L('就绪', 'Ready') : L('未同步', 'Not synced')}
                 </span>
               </div>
             ))}
@@ -555,7 +570,7 @@ export function StudioPage({
           {isDlActive && models && (
             <div className="space-y-1 pt-1">
               <div className="flex justify-between text-[var(--muted-foreground)]">
-                <span className="truncate">{models.download.current_asset || '同步中...'}</span>
+                <span className="truncate">{models.download.current_asset || L('同步中...', 'Syncing...')}</span>
                 <span className="font-mono">{models.download.progress_pct.toFixed(1)}%</span>
               </div>
               <div className="w-full h-1.5 rounded-full surface-subtle overflow-hidden">
@@ -581,12 +596,16 @@ export function StudioPage({
             >
               <Download className="w-3.5 h-3.5" />
               <span>
-                {isDlActive ? '同步中...' : models?.all_ready ? '校验权重完整性' : '一键同步权重'}
+                {isDlActive
+                  ? L('同步中...', 'Syncing...')
+                  : models?.all_ready
+                    ? L('校验权重完整性', 'Verify weights')
+                    : L('一键同步权重', 'Sync weights')}
               </span>
             </button>
             <button
               onClick={handleReloadModels}
-              title="热重载本地模型"
+              title={L('热重载本地模型', 'Hot-reload local models')}
               className="h-7 px-2 rounded-md border border-[var(--border)] hover:bg-[var(--secondary)] inline-flex items-center justify-center cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -599,13 +618,13 @@ export function StudioPage({
           <div className="flex items-center justify-between">
             <span className="font-semibold inline-flex items-center gap-1.5">
               <Play className="w-3.5 h-3.5" />
-              交互式路由试跑台（直连后端引擎）
+              {L('交互式路由试跑台（直连后端引擎）', 'Routing playground (live backend engine)')}
             </span>
-            {pgLoading && <span className="text-[var(--muted-foreground)] font-mono">计算中...</span>}
+            {pgLoading && <span className="text-[var(--muted-foreground)] font-mono">{L('计算中...', 'Computing...')}</span>}
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {QUICK_PROMPTS.map((qp) => (
+            {quickPrompts().map((qp) => (
               <button
                 key={qp.label}
                 onClick={() => applyPreset(qp)}
@@ -620,23 +639,23 @@ export function StudioPage({
             rows={2}
             value={pgQuery}
             onChange={(e) => setPgQuery(e.target.value)}
-            placeholder="输入本轮测试 Query（支持粘贴原始 WorkBuddy/Claude XML，自动清洗）..."
+            placeholder={L('输入本轮测试 Query（支持粘贴原始 WorkBuddy/Claude XML，自动清洗）...', 'Enter a test query for this turn (raw WorkBuddy/Claude XML is cleaned automatically)...')}
             className="w-full text-xs bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5 focus:outline-none"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <span className="text-[var(--muted-foreground)]">会话状态:</span>
+              <span className="text-[var(--muted-foreground)]">{L('会话状态:', 'Session:')}</span>
               <select
                 value={pgPrev}
                 onChange={(e) => setPgPrev(e.target.value)}
                 className="h-6 bg-[var(--background)] border border-[var(--border)] rounded px-1.5 text-xs"
               >
-                <option value="">首轮（无上轮）</option>
-                <option value="C0">多轮 · 上轮 C0</option>
-                <option value="C1">多轮 · 上轮 C1</option>
-                <option value="C2">多轮 · 上轮 C2</option>
-                <option value="C3">多轮 · 上轮 C3</option>
+                <option value="">{L('首轮（无上轮）', 'First turn (no previous)')}</option>
+                <option value="C0">{L('多轮 · 上轮 C0', 'Multi-turn · previous C0')}</option>
+                <option value="C1">{L('多轮 · 上轮 C1', 'Multi-turn · previous C1')}</option>
+                <option value="C2">{L('多轮 · 上轮 C2', 'Multi-turn · previous C2')}</option>
+                <option value="C3">{L('多轮 · 上轮 C3', 'Multi-turn · previous C3')}</option>
               </select>
             </div>
             {pgPrev && (
@@ -648,7 +667,7 @@ export function StudioPage({
                     onChange={(e) => setPgWarm(e.target.checked)}
                     className="accent-[var(--primary)]"
                   />
-                  <span>热缓存</span>
+                  <span>{L('热缓存', 'Warm cache')}</span>
                 </label>
                 <input
                   type="range"
@@ -667,20 +686,20 @@ export function StudioPage({
           {pgPrev && (
             <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--background)]/60 p-2.5 space-y-2">
               <div className="text-[11px] text-[var(--muted-foreground)]">
-                多轮上下文（供 BERT-60 Intent Head 判定 <code className="font-mono">continue / redo / new_task</code>）
+                {L('多轮上下文（供 BERT-60 Intent Head 判定 ', 'Multi-turn context (for the BERT-60 intent head: ')}<code className="font-mono">continue / redo / new_task</code>{L('）', ')')}
               </div>
               <textarea
                 rows={2}
                 value={pgHistoryUser}
                 onChange={(e) => setPgHistoryUser(e.target.value)}
-                placeholder="上轮用户提问（每行一轮，最多取最近 4 轮）"
+                placeholder={L('上轮用户提问（每行一轮，最多取最近 4 轮）', 'Previous user messages (one per line, last 4 used)')}
                 className="w-full text-[11px] bg-[var(--background)] border border-[var(--border)] rounded-md p-2 focus:outline-none"
               />
               <textarea
                 rows={2}
                 value={pgPrevAnswer}
                 onChange={(e) => setPgPrevAnswer(e.target.value)}
-                placeholder="上一轮助手回复（留空则按 [EMPTY] 处理）"
+                placeholder={L('上一轮助手回复（留空则按 [EMPTY] 处理）', 'Previous assistant reply (empty is treated as [EMPTY])')}
                 className="w-full text-[11px] bg-[var(--background)] border border-[var(--border)] rounded-md p-2 focus:outline-none"
               />
             </div>
@@ -720,13 +739,13 @@ export function StudioPage({
                       {pgResp.cache_gate.action}
                     </span>
                     <span className="font-mono text-[var(--muted-foreground)]">
-                      留守 {pgResp.cache_gate.cost_stay.toFixed(2)} vs 切换{' '}
+                      {L('留守', 'Stay')} {pgResp.cache_gate.cost_stay.toFixed(2)} {L('vs 切换', 'vs switch')}{' '}
                       {pgResp.cache_gate.cost_switch.toFixed(2)}
                     </span>
                   </div>
                   <div className="text-[var(--muted-foreground)]">{pgResp.cache_gate.reason}</div>
                   <div className="font-semibold">
-                    最终落位：{pgResp.cache_gate.selected_plan.name} (
+                    {L('最终落位：', 'Final pick: ')}{pgResp.cache_gate.selected_plan.name} (
                     <code className="font-normal">
                       {pgResp.cache_gate.selected_plan.model_id}
                     </code>

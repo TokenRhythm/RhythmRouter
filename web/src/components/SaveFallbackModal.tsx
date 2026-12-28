@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, Download, FolderOpen, ShieldAlert, X } from 'lucide-react';
+import { L } from '../i18n';
 import type { PreparedFile } from '../types';
 
 export interface PendingManualSave {
@@ -149,7 +150,10 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
           dirHandle.name.toLowerCase() !== expectedFolder.toLowerCase()
         ) {
           onToast(
-            `选中的目录是「${dirHandle.name}」，请选择目标目录「${dirPath}」（已复制到剪贴板，可在地址栏粘贴回车）`,
+            L(
+              `选中的目录是「${dirHandle.name}」，请选择目标目录「${dirPath}」（已复制到剪贴板，可在地址栏粘贴回车）`,
+              `You picked "${dirHandle.name}" — please choose the target folder "${dirPath}" (path copied to clipboard; paste it in the address bar and press Enter)`,
+            ),
           );
           setBusyPath(null);
           return;
@@ -175,12 +179,17 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
         setSavedMap({});
         await onCompleted(pending);
       } else {
-        onToast(`已原子写入 ${file.filename}，请继续授权下一个目录`);
+        onToast(
+          L(
+            `已原子写入 ${file.filename}，请继续授权下一个目录`,
+            `${file.filename} written atomically — authorize the next folder to continue`,
+          ),
+        );
       }
     } catch (e) {
       const err = e as Error;
       if (err.name !== 'AbortError') {
-        onToast(`写入失败：${err.message}`);
+        onToast(L(`写入失败：${err.message}`, `Write failed: ${err.message}`));
       }
     } finally {
       setBusyPath(null);
@@ -195,7 +204,12 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
     a.download = file.filename;
     a.click();
     URL.revokeObjectURL(url);
-    onToast(`已下载 ${file.filename}，覆盖至目标路径后点击下方「我已完成覆盖」`);
+    onToast(
+      L(
+        `已下载 ${file.filename}，覆盖至目标路径后点击下方「我已完成覆盖」`,
+        `Downloaded ${file.filename} — copy it over the target path, then click "I've copied it manually" below`,
+      ),
+    );
   };
 
   return (
@@ -211,8 +225,10 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
           <div className="flex items-center gap-2 font-semibold text-[13px]">
             <ShieldAlert className="w-4 h-4 text-[var(--warning)] shrink-0" />
             <span>
-              目录级原子写入 {pending.agentName}（
-              {pending.action === 'bind' ? '无需关闭客户端 · 无损合并' : '还原原始配置'}）
+              {L('目录级原子写入', 'Atomic folder-level write:')} {pending.agentName}（
+              {pending.action === 'bind'
+                ? L('无需关闭客户端 · 无损合并', 'no need to close the client · lossless merge')
+                : L('还原原始配置', 'restore original config')}）
             </span>
           </div>
           <button
@@ -228,12 +244,26 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
 
         <div className="p-4 space-y-3">
           <div className="text-[var(--muted-foreground)] leading-relaxed">
-            点击下方 <strong>「授权目录原子写入」</strong> 会自动复制目录路径并打开系统选目录窗口：
-            在顶部地址栏粘贴{' '}
+            {L('点击下方 ', 'Click ')}
+            <strong>{L('「授权目录原子写入」', '"Authorize folder write"')}</strong>
+            {L(
+              ' 会自动复制目录路径并打开系统选目录窗口：在顶部地址栏粘贴 ',
+              ' below to copy the folder path and open the system folder picker: paste ',
+            )}
             <code className="px-1 py-0.5 rounded surface-subtle text-[var(--foreground)]">
               Ctrl + V
             </code>{' '}
-            回车并点「选择文件夹」，即会通过临时文件原子替换（<strong>{pending.agentName} 运行中也可直接操作</strong>，同目录多文件一次写完，首次授权后自动记住该目录）。
+            {L(
+              '回车并点「选择文件夹」，即会通过临时文件原子替换（',
+              ' into the address bar, press Enter and pick the folder. The file is swapped in atomically via a temp file (',
+            )}
+            <strong>
+              {L(`${pending.agentName} 运行中也可直接操作`, `safe while ${pending.agentName} is running`)}
+            </strong>
+            {L(
+              '，同目录多文件一次写完，首次授权后自动记住该目录）。',
+              '; all files in the same folder are written at once, and the folder is remembered after the first authorization).',
+            )}
           </div>
 
           <div className="space-y-2">
@@ -269,12 +299,12 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {hasCached && !done && (
-                          <span className="chip-pinned px-2 py-0.5 rounded-full">已记住目录</span>
+                          <span className="chip-pinned px-2 py-0.5 rounded-full">{L('已记住目录', 'Folder remembered')}</span>
                         )}
                         {done && (
                           <span className="chip-success px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                             <Check className="w-3 h-3" />
-                            已写入
+                            {L('已写入', 'Written')}
                           </span>
                         )}
                       </div>
@@ -288,13 +318,13 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
                           <button
                             onClick={async () => {
                               await navigator.clipboard?.writeText(anchor.content);
-                              onToast(`已复制 ${anchor.filename} 完整内容`);
+                              onToast(L(`已复制 ${anchor.filename} 完整内容`, `Copied full contents of ${anchor.filename}`));
                             }}
-                            title="复制完整文件内容"
+                            title={L('复制完整文件内容', 'Copy full file contents')}
                             className="h-7 px-2 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Copy className="w-3 h-3" />
-                            <span>内容</span>
+                            <span>{L('内容', 'Copy')}</span>
                           </button>
                         )}
                         {supportsDirPicker ? (
@@ -306,8 +336,14 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
                             <FolderOpen className="w-3.5 h-3.5" />
                             <span>
                               {hasCached
-                                ? `直接原子写入${g.files.length > 1 ? ` (${g.files.length} 个文件)` : ''}`
-                                : `授权目录原子写入${g.files.length > 1 ? ` (${g.files.length} 个文件)` : ''}`}
+                                ? L(
+                                    `直接原子写入${g.files.length > 1 ? ` (${g.files.length} 个文件)` : ''}`,
+                                    `Write atomically${g.files.length > 1 ? ` (${g.files.length} files)` : ''}`,
+                                  )
+                                : L(
+                                    `授权目录原子写入${g.files.length > 1 ? ` (${g.files.length} 个文件)` : ''}`,
+                                    `Authorize folder write${g.files.length > 1 ? ` (${g.files.length} files)` : ''}`,
+                                  )}
                             </span>
                           </button>
                         ) : (
@@ -316,7 +352,7 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
                             className="h-7 px-3 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5" />
-                            <span>下载文件</span>
+                            <span>{L('下载文件', 'Download file')}</span>
                           </button>
                         )}
                       </div>
@@ -330,13 +366,13 @@ export function SaveFallbackModal({ pending, onClose, onCompleted, onToast }: Pr
 
         <div className="px-4 py-2.5 border-t border-[var(--card-border)] surface-subtle flex items-center justify-between gap-2">
           <span className="text-[var(--muted-foreground)]">
-            写入后自动校验磁盘文件并保存无损还原快照
+            {L('写入后自动校验磁盘文件并保存无损还原快照', 'Verifies the file on disk and saves a lossless restore snapshot')}
           </span>
           <button
             onClick={() => onCompleted(pending)}
             className="h-7 px-2.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] font-medium cursor-pointer shrink-0"
           >
-            我已手动覆盖
+            {L('我已手动覆盖', "I've copied it manually")}
           </button>
         </div>
       </div>

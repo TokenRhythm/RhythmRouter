@@ -11,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { api } from './api';
+import { L, useLang } from './i18n';
 import { AgentLogo } from './components/AgentLogo';
 import { AgentPage } from './components/AgentPage';
 import { AgentRestartModal, type AgentRestartNotice } from './components/AgentRestartModal';
@@ -64,13 +65,40 @@ const MODEL_LIST_AGENT_IDS = new Set([
   'zcode',
 ]);
 
-const MODE_BADGE: Record<RoutingMode, { name: string; short: string; dot: string; chip: string }> = {
-  pinned: { name: '严格直连', short: '直连', dot: 'tone-pinned-dot', chip: 'chip-pinned' },
-  failover: { name: '429 自动顺延', short: '顺延', dot: 'tone-failover-dot', chip: 'chip-failover' },
-  smart: { name: '智能语义路由', short: '智能', dot: 'tone-smart-dot', chip: 'chip-smart' },
-};
+function modeBadge(mode: RoutingMode): { name: string; short: string; dot: string; chip: string } {
+  if (mode === 'smart') {
+    return {
+      name: L('智能语义路由', 'Smart semantic routing'),
+      short: L('智能', 'Smart'),
+      dot: 'tone-smart-dot',
+      chip: 'chip-smart',
+    };
+  }
+  if (mode === 'failover') {
+    return {
+      name: L('429 自动顺延', '429 auto-failover'),
+      short: L('顺延', 'Failover'),
+      dot: 'tone-failover-dot',
+      chip: 'chip-failover',
+    };
+  }
+  return {
+    name: L('严格直连', 'Strict direct'),
+    short: L('直连', 'Direct'),
+    dot: 'tone-pinned-dot',
+    chip: 'chip-pinned',
+  };
+}
 
 export function App() {
+  // Subscribe to UI language changes so every child re-renders with new strings.
+  const lang = useLang();
+  useEffect(() => {
+    document.title = L(
+      'RhythmRouter — 统一多 Agent 模型网关与语义路由',
+      'RhythmRouter — local multi-agent LLM gateway & semantic router',
+    );
+  }, [lang]);
   const [page, setPage] = useState<string>('plans');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [addPlanOpen, setAddPlanOpen] = useState(false);
@@ -89,7 +117,7 @@ export function App() {
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
 
   const showToast = useCallback((msg: string) => {
-    const isError = /失败|错误|无法|HTTP [45]\d\d|error/i.test(msg);
+    const isError = /失败|错误|无法|HTTP [45]\d\d|error|failed/i.test(msg);
     setToast({ msg, isError });
     window.clearTimeout((window as unknown as { _rt?: number })._rt);
     if (!isError) {
@@ -139,7 +167,9 @@ export function App() {
       setXrayLogs(logs);
       setModels(m);
     } catch (e) {
-      showToast(`无法连接本地网关：${(e as Error).message}`);
+      showToast(
+        L(`无法连接本地网关：${(e as Error).message}`, `Cannot reach local gateway: ${(e as Error).message}`),
+      );
     }
   }, [showToast]);
 
@@ -162,14 +192,22 @@ export function App() {
       setConfig((c) => ({ ...c, active_mode: mode, pinned_plan_id: nextPinned }));
       setAgents(await api.getAgents());
       const nonSmartLabel =
-        config.failover_on_error !== false ? '429 自动顺延' : '严格直连';
+        config.failover_on_error !== false
+          ? L('429 自动顺延', '429 auto-failover')
+          : L('严格直连', 'strict direct');
       showToast(
         mode === 'smart'
-          ? '已开启全局语义路由 · 已自动向已接管 Agent 同步 RhythmRouter Auto'
-          : `全局运行模式已切至「${mode === 'pinned' ? '严格直连' : nonSmartLabel}」· 已自动更新 Agent 模型列表`,
+          ? L(
+              '已开启全局语义路由 · 已自动向已接管 Agent 同步 RhythmRouter Auto',
+              'Global semantic routing is on · RhythmRouter Auto synced to bound agents',
+            )
+          : L(
+              `全局运行模式已切至「${mode === 'pinned' ? '严格直连' : nonSmartLabel}」· 已自动更新 Agent 模型列表`,
+              `Global routing mode switched to "${mode === 'pinned' ? 'strict direct' : nonSmartLabel}" · agent model lists updated`,
+            ),
       );
     } catch (e) {
-      showToast(`切换失败：${(e as Error).message}`);
+      showToast(L(`切换失败：${(e as Error).message}`, `Switch failed: ${(e as Error).message}`));
     }
   };
 
@@ -180,11 +218,17 @@ export function App() {
       setConfig((c) => ({ ...c, shadow_mode: nextShadow }));
       showToast(
         nextShadow
-          ? '已开启影子模式：仅模拟路由与缓存账单，不实际切模型'
-          : '已关闭影子模式：语义路由正式接管',
+          ? L(
+              '已开启影子模式：仅模拟路由与缓存账单，不实际切模型',
+              'Shadow mode on: routing and cache costs are simulated only, no model switching',
+            )
+          : L(
+              '已关闭影子模式：语义路由正式接管',
+              'Shadow mode off: semantic routing is now live',
+            ),
       );
     } catch (e) {
-      showToast(`操作失败：${(e as Error).message}`);
+      showToast(L(`操作失败：${(e as Error).message}`, `Action failed: ${(e as Error).message}`));
     }
   };
 
@@ -193,9 +237,9 @@ export function App() {
       const saved = await api.saveRoutingConfig(next);
       setConfig(saved);
       setAgents(await api.getAgents());
-      showToast('路由策略已保存并即时生效');
+      showToast(L('路由策略已保存并即时生效', 'Routing policy saved and applied immediately'));
     } catch (e) {
-      showToast(`保存失败：${(e as Error).message}`);
+      showToast(L(`保存失败：${(e as Error).message}`, `Save failed: ${(e as Error).message}`));
     }
   };
 
@@ -203,10 +247,15 @@ export function App() {
     try {
       if (isEdit) {
         await api.updatePlan(plan);
-        showToast(`已更新「${plan.name}」`);
+        showToast(L(`已更新「${plan.name}」`, `Updated "${plan.name}"`));
       } else {
         await api.createPlan(plan);
-        showToast(`已添加「${plan.name}」至统一凭证池，后台正在自动探测思考档位`);
+        showToast(
+          L(
+            `已添加「${plan.name}」至统一凭证池，后台正在自动探测思考档位`,
+            `Added "${plan.name}" to the pool — probing thinking-effort support in the background`,
+          ),
+        );
         window.setTimeout(() => {
           api.getPlans().then(setPlans).catch(() => {});
         }, 5000);
@@ -214,7 +263,7 @@ export function App() {
       setPlans(await api.getPlans());
       setAgents(await api.getAgents());
     } catch (e) {
-      showToast(`保存 Plan 失败：${(e as Error).message}`);
+      showToast(L(`保存 Plan 失败：${(e as Error).message}`, `Saving plan failed: ${(e as Error).message}`));
     }
   };
 
@@ -230,7 +279,9 @@ export function App() {
       setConfig(res.routing_config);
       setAgents(await api.getAgents());
       const removedNote =
-        res.removed_count > 0 ? `，移出 ${res.removed_count} 个旧模型` : '';
+        res.removed_count > 0
+          ? L(`，移出 ${res.removed_count} 个旧模型`, `, removed ${res.removed_count} stale models`)
+          : '';
       const hasUnprobed = res.plans.some(
         (p) =>
           p.enabled &&
@@ -238,7 +289,10 @@ export function App() {
             p.thinking_caps?.supports_effort === null),
       );
       showToast(
-        `已同步 ${res.saved_count} 个模型至统一模型池${removedNote}${hasUnprobed ? '（后台正在自动探测思考档位）' : ''}`,
+        L(
+          `已同步 ${res.saved_count} 个模型至统一模型池${removedNote}${hasUnprobed ? '（后台正在自动探测思考档位）' : ''}`,
+          `Synced ${res.saved_count} models to the pool${removedNote}${hasUnprobed ? ' (probing thinking-effort support in the background)' : ''}`,
+        ),
       );
       if (hasUnprobed) {
         window.setTimeout(() => {
@@ -246,7 +300,7 @@ export function App() {
         }, 6000);
       }
     } catch (e) {
-      showToast(`批量保存失败：${(e as Error).message}`);
+      showToast(L(`批量保存失败：${(e as Error).message}`, `Batch save failed: ${(e as Error).message}`));
       throw e;
     }
   };
@@ -256,9 +310,9 @@ export function App() {
       await api.deletePlan(id);
       setPlans(await api.getPlans());
       setAgents(await api.getAgents());
-      showToast('已移出该 Plan 并同步模型列表');
+      showToast(L('已移出该 Plan 并同步模型列表', 'Plan removed and model lists synced'));
     } catch (e) {
-      showToast(`删除失败：${(e as Error).message}`);
+      showToast(L(`删除失败：${(e as Error).message}`, `Delete failed: ${(e as Error).message}`));
     }
   };
 
@@ -271,19 +325,19 @@ export function App() {
         efforts && efforts.length > 0
           ? ` · Effort: ${efforts.join('/')}`
           : res.thinking_caps?.supports_effort === false
-            ? ' · 不支持 Effort 分档'
+            ? L(' · 不支持 Effort 分档', ' · no effort levels')
             : '';
-      showToast(`连通性正常 · ${res.latency_ms}ms${effortSuffix}`);
+      showToast(L(`连通性正常 · ${res.latency_ms}ms${effortSuffix}`, `Reachable · ${res.latency_ms}ms${effortSuffix}`));
     } catch (e) {
-      showToast(`测速失败：${(e as Error).message}`);
+      showToast(L(`测速失败：${(e as Error).message}`, `Test failed: ${(e as Error).message}`));
     }
   };
 
   const handleTestAllPlans = async () => {
-    showToast('正在并发测试所有 Plan 连通性...');
+    showToast(L('正在并发测试所有 Plan 连通性...', 'Testing all plans concurrently...'));
     await Promise.allSettled(plans.map((p) => api.testPlan(p.id)));
     setPlans(await api.getPlans());
-    showToast('全部 Plan 测速完成');
+    showToast(L('全部 Plan 测速完成', 'All plans tested'));
   };
 
   const handleBindOrUnbind = async (agent: AgentStatusView) => {
@@ -301,7 +355,11 @@ export function App() {
           });
           return;
         }
-        showToast(drifted ? `已修复 ${agent.display_name} 配置漂移` : `已备份并接管 ${agent.display_name}`);
+        showToast(
+          drifted
+            ? L(`已修复 ${agent.display_name} 配置漂移`, `Repaired config drift for ${agent.display_name}`)
+            : L(`已备份并接管 ${agent.display_name}`, `Backed up and bound ${agent.display_name}`),
+        );
         setRestartNotice({
           agentId: agent.id,
           agentName: agent.display_name,
@@ -319,7 +377,9 @@ export function App() {
           });
           return;
         }
-        showToast(`已还原 ${agent.display_name} 原始配置`);
+        showToast(
+          L(`已还原 ${agent.display_name} 原始配置`, `Restored original config for ${agent.display_name}`),
+        );
         setRestartNotice({
           agentId: agent.id,
           agentName: agent.display_name,
@@ -329,7 +389,7 @@ export function App() {
       }
       setAgents(await api.getAgents());
     } catch (e) {
-      showToast(`操作失败：${(e as Error).message}`);
+      showToast(L(`操作失败：${(e as Error).message}`, `Action failed: ${(e as Error).message}`));
     }
   };
 
@@ -349,7 +409,7 @@ export function App() {
         return;
       }
       setAgents(await api.getAgents());
-      showToast('已同步模型列表与接管配置');
+      showToast(L('已同步模型列表与接管配置', 'Model list and binding config synced'));
       setRestartNotice({
         agentId: id,
         agentName: target?.display_name || id,
@@ -357,7 +417,7 @@ export function App() {
         action: drifted ? 'repair' : target?.bound ? 'sync' : 'bind',
       });
     } catch (e) {
-      showToast(`接管失败：${(e as Error).message}`);
+      showToast(L(`接管失败：${(e as Error).message}`, `Bind failed: ${(e as Error).message}`));
     }
   };
 
@@ -366,10 +426,10 @@ export function App() {
     try {
       if (p.action === 'bind') {
         await api.confirmManualBind(p.agentId, p.stashJson);
-        showToast(`已完成授权写入并接管 ${p.agentName}`);
+        showToast(L(`已完成授权写入并接管 ${p.agentName}`, `Authorized write completed — ${p.agentName} bound`));
       } else {
         await api.confirmManualUnbind(p.agentId);
-        showToast(`已还原 ${p.agentName} 原始配置`);
+        showToast(L(`已还原 ${p.agentName} 原始配置`, `Restored original config for ${p.agentName}`));
       }
       setPendingSave(null);
       setAgents(await api.getAgents());
@@ -380,7 +440,9 @@ export function App() {
         action: p.action === 'bind' ? 'bind' : 'unbind',
       });
     } catch (e) {
-      showToast(`同步接管状态失败：${(e as Error).message}`);
+      showToast(
+        L(`同步接管状态失败：${(e as Error).message}`, `Failed to sync binding status: ${(e as Error).message}`),
+      );
     }
   };
 
@@ -406,11 +468,21 @@ export function App() {
       await api.setAgentOverride(id, followGlobal, overridePlanId, smartRouting);
       setAgents(await api.getAgents());
       if (smartRouting === true) {
-        showToast('已为该 Agent 单独开启语义路由，并同步注入 RhythmRouter Auto');
+        showToast(
+          L(
+            '已为该 Agent 单独开启语义路由，并同步注入 RhythmRouter Auto',
+            'Semantic routing enabled for this agent · RhythmRouter Auto injected',
+          ),
+        );
       } else if (smartRouting === false && followGlobal) {
-        showToast('已为该 Agent 单独关闭语义路由，并从模型列表移除 RhythmRouter Auto');
+        showToast(
+          L(
+            '已为该 Agent 单独关闭语义路由，并从模型列表移除 RhythmRouter Auto',
+            'Semantic routing disabled for this agent · RhythmRouter Auto removed from its model list',
+          ),
+        );
       } else {
-        showToast('Agent 路由归属已更新并同步模型列表');
+        showToast(L('Agent 路由归属已更新并同步模型列表', 'Agent routing assignment updated and model list synced'));
       }
       if (target?.bound && supportsList && prevEffectiveSmart !== nextEffectiveSmart) {
         setRestartNotice({
@@ -419,12 +491,18 @@ export function App() {
           configPath: target.config_path,
           action: 'override',
           detail: nextEffectiveSmart
-            ? '已向模型列表写入 RhythmRouter Auto 智能路由入口。'
-            : '已从模型列表移除 RhythmRouter Auto，仅保留模型池中的具体模型。',
+            ? L(
+                '已向模型列表写入 RhythmRouter Auto 智能路由入口。',
+                'RhythmRouter Auto was added to the model list as the smart-routing entry.',
+              )
+            : L(
+                '已从模型列表移除 RhythmRouter Auto，仅保留模型池中的具体模型。',
+                'RhythmRouter Auto was removed from the model list; only the pool\'s concrete models remain.',
+              ),
         });
       }
     } catch (e) {
-      showToast(`更新失败：${(e as Error).message}`);
+      showToast(L(`更新失败：${(e as Error).message}`, `Update failed: ${(e as Error).message}`));
     }
   };
 
@@ -432,9 +510,9 @@ export function App() {
     try {
       await api.submitFeedback(id, fb);
       setXrayLogs((prev) => prev.map((l) => (l.id === id ? { ...l, feedback: fb } : l)));
-      showToast('已记录反馈用于后续阈值校准');
+      showToast(L('已记录反馈用于后续阈值校准', 'Feedback recorded for threshold calibration'));
     } catch (e) {
-      showToast(`反馈失败：${(e as Error).message}`);
+      showToast(L(`反馈失败：${(e as Error).message}`, `Feedback failed: ${(e as Error).message}`));
     }
   };
 
@@ -443,10 +521,8 @@ export function App() {
   const failoverOnError = config.failover_on_error !== false;
   const activeModeBadge =
     config.active_mode === 'smart'
-      ? MODE_BADGE.smart
-      : failoverOnError
-        ? { name: '429 自动顺延', short: '顺延', dot: 'tone-failover-dot', chip: 'chip-failover' }
-        : { name: '严格直连', short: '直连', dot: 'tone-pinned-dot', chip: 'chip-pinned' };
+      ? modeBadge('smart')
+      : modeBadge(failoverOnError ? 'failover' : 'pinned');
   const currentAgent = page.startsWith('agent-')
     ? agents.find((a) => a.id === page.replace('agent-', '')) || agents[0]
     : null;
@@ -481,7 +557,7 @@ export function App() {
           )}
           <button
             onClick={() => setSidebarCollapsed((v) => !v)}
-            title="收起/展开侧栏"
+            title={L('收起/展开侧栏', 'Collapse / expand sidebar')}
             className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[color-mix(in_srgb,var(--foreground)_6%,transparent)] transition-colors cursor-pointer"
           >
             {sidebarCollapsed ? (
@@ -495,33 +571,33 @@ export function App() {
         <div className="px-2 pt-1 pb-2 flex-1 overflow-y-auto space-y-0.5">
           {!sidebarCollapsed && (
             <div className="px-2.5 pb-1 pt-0.5 text-xs text-[var(--muted-foreground)]">
-              全局模型中枢
+              {L('全局模型中枢', 'Model hub')}
             </div>
           )}
           <div className="space-y-0.5">
             {[
               {
                 id: 'plans',
-                label: '统一模型池',
+                label: L('统一模型池', 'Model pool'),
                 Icon: Layers,
-                trailing: `${enabledPlanCount} 源`,
+                trailing: L(`${enabledPlanCount} 源`, `${enabledPlanCount} plans`),
                 activeDot: false,
               },
               {
                 id: 'studio',
-                label: '智能语义路由',
+                label: L('智能语义路由', 'Semantic routing'),
                 Icon: Route,
                 trailing:
                   config.active_mode === 'smart'
                     ? config.shadow_mode
-                      ? '影子'
-                      : '已开启'
-                    : '未开启',
+                      ? L('影子', 'Shadow')
+                      : L('已开启', 'On')
+                    : L('未开启', 'Off'),
                 activeDot: config.active_mode === 'smart',
               },
               {
                 id: 'xray',
-                label: '实时透视 X-Ray',
+                label: L('实时透视 X-Ray', 'X-Ray'),
                 Icon: Activity,
                 trailing: `${xrayLogs.length}`,
                 activeDot: false,
@@ -563,7 +639,7 @@ export function App() {
 
           {!sidebarCollapsed && (
             <div className="px-2.5 pb-1 text-xs text-[var(--muted-foreground)] flex items-center justify-between">
-              <span>已接管 Agent</span>
+              <span>{L('已接管 Agent', 'Bound agents')}</span>
               <span className="font-mono">
                 {boundCount}/{agents.length}
               </span>
@@ -598,17 +674,17 @@ export function App() {
                           : 'tone-pinned-dot'
                         : activeModeBadge.dot;
               const tag = !a.bound
-                ? '未接'
+                ? L('未接', 'Unbound')
                 : drifted
-                  ? '漂移'
+                  ? L('漂移', 'Drift')
                   : effSmart
-                    ? '语义'
+                    ? L('语义', 'Smart')
                     : isLocked
-                      ? '锁定'
+                      ? L('锁定', 'Locked')
                       : a.smart_routing === false && config.active_mode === 'smart'
                         ? failoverOnError
-                          ? '顺延'
-                          : '直连'
+                          ? L('顺延', 'Failover')
+                          : L('直连', 'Direct')
                         : activeModeBadge.short;
               return (
                 <button
@@ -658,7 +734,7 @@ export function App() {
             }`}
           >
             <Settings className="w-3.5 h-3.5 shrink-0" />
-            {!sidebarCollapsed && <span className="truncate">设置</span>}
+            {!sidebarCollapsed && <span className="truncate">{L('设置', 'Settings')}</span>}
           </button>
         </div>
       </aside>
@@ -673,10 +749,10 @@ export function App() {
           </div>
           <div className="flex items-center gap-1 overflow-x-auto text-xs">
             {[
-              ['plans', '模型池'],
-              ['studio', '路由'],
-              ['xray', '透视'],
-              ['settings', '设置'],
+              ['plans', L('模型池', 'Pool')],
+              ['studio', L('路由', 'Routing')],
+              ['xray', L('透视', 'X-Ray')],
+              ['settings', L('设置', 'Settings')],
             ].map(([k, label]) => (
               <button
                 key={k}
@@ -695,16 +771,16 @@ export function App() {
             <>
               <div className="flex items-center gap-2.5 min-w-0">
                 <Layers className="w-4 h-4 shrink-0" />
-                <h1 className="text-[15px] font-semibold tracking-tight truncate">统一模型池</h1>
+                <h1 className="text-[15px] font-semibold tracking-tight truncate">{L('统一模型池', 'Model pool')}</h1>
                 <span className="hidden sm:inline text-xs text-[var(--muted-foreground)] truncate">
-                  所有 Agent 共享一套 Token Plan 与 API
+                  {L('所有 Agent 共享一套 Token Plan 与 API', 'One shared pool of Token Plans and APIs for every agent')}
                 </span>
                 <span
                   className={`hidden sm:inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${activeModeBadge.chip}`}
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${activeModeBadge.dot}`} />
                   {activeModeBadge.name}
-                  {config.shadow_mode && config.active_mode === 'smart' ? ' · 影子' : ''}
+                  {config.shadow_mode && config.active_mode === 'smart' ? L(' · 影子', ' · shadow') : ''}
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -714,14 +790,14 @@ export function App() {
                   className="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
                 >
                   <Zap className="w-3.5 h-3.5" />
-                  <span>全部测速</span>
+                  <span>{L('全部测速', 'Test all')}</span>
                 </button>
                 <button
                   onClick={() => setAddPlanOpen((v) => !v)}
                   className="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>添加凭证 / 聚合站</span>
+                  <span>{L('添加凭证 / 聚合站', 'Add credential / gateway')}</span>
                 </button>
               </div>
             </>
@@ -731,9 +807,9 @@ export function App() {
             <>
               <div className="flex items-center gap-2.5 min-w-0">
                 <Route className="w-4 h-4 shrink-0" />
-                <h1 className="text-[15px] font-semibold tracking-tight truncate">智能语义路由</h1>
+                <h1 className="text-[15px] font-semibold tracking-tight truncate">{L('智能语义路由', 'Semantic routing')}</h1>
                 <span className="hidden sm:inline text-xs text-[var(--muted-foreground)] truncate">
-                  OpenSquilla 双头 C0–C3 分流 · Cache-Aware 门控
+                  {L('OpenSquilla 双头 C0–C3 分流 · Cache-Aware 门控', 'OpenSquilla dual-head C0–C3 tiers · cache-aware gate')}
                 </span>
                 <span
                   className={`hidden sm:inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
@@ -745,13 +821,13 @@ export function App() {
                       models?.all_ready ? 'bg-[var(--success)]' : 'bg-[var(--muted-foreground)]'
                     }`}
                   />
-                  {models?.all_ready ? 'OpenSquilla 双头就绪' : '启发式运行中'}
+                  {models?.all_ready ? L('OpenSquilla 双头就绪', 'OpenSquilla dual-head ready') : L('启发式运行中', 'Heuristics only')}
                 </span>
               </div>
               <div className="flex items-center gap-4 shrink-0 text-xs">
                 {config.active_mode === 'smart' && (
                   <label className="inline-flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
-                    <span>影子模式</span>
+                    <span>{L('影子模式', 'Shadow mode')}</span>
                     <button
                       onClick={handleToggleShadow}
                       className="ios-switch"
@@ -760,7 +836,11 @@ export function App() {
                   </label>
                 )}
                 <label className="inline-flex items-center gap-2 font-medium cursor-pointer">
-                  <span>{config.active_mode === 'smart' ? '已启用' : '启用语义路由'}</span>
+                  <span>
+                    {config.active_mode === 'smart'
+                      ? L('已启用', 'Enabled')
+                      : L('启用语义路由', 'Enable semantic routing')}
+                  </span>
                   <button
                     onClick={() =>
                       handleSwitchMode(config.active_mode === 'smart' ? 'failover' : 'smart')
@@ -777,16 +857,16 @@ export function App() {
             <>
               <div className="flex items-center gap-2.5 min-w-0">
                 <Activity className="w-4 h-4 shrink-0" />
-                <h1 className="text-[15px] font-semibold tracking-tight truncate">实时透视 X-Ray</h1>
+                <h1 className="text-[15px] font-semibold tracking-tight truncate">{L('实时透视 X-Ray', 'X-Ray')}</h1>
                 <span className="hidden sm:inline text-xs text-[var(--muted-foreground)] truncate">
-                  最近 {xrayLogs.length} 条真实决策 · SSE 实时推送
+                  {L(`最近 ${xrayLogs.length} 条真实决策 · SSE 实时推送`, `Last ${xrayLogs.length} real decisions · live via SSE`)}
                 </span>
               </div>
               <button
                 onClick={() => setPage('studio')}
                 className="h-8 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-xs font-medium cursor-pointer shrink-0"
               >
-                打开试跑台
+                {L('打开试跑台', 'Open playground')}
               </button>
             </>
           )}
@@ -808,10 +888,10 @@ export function App() {
                   }`}
                 >
                   {!currentAgent.bound
-                    ? '未接管'
+                    ? L('未接管', 'Not bound')
                     : isDrifted(currentAgent.drift)
-                      ? '配置漂移'
-                      : '已接管网关'}
+                      ? L('配置漂移', 'Config drift')
+                      : L('已接管网关', 'Bound to gateway')}
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -822,12 +902,18 @@ export function App() {
                       onClick={() => handleBindAgentById(currentAgent.id)}
                       title={
                         currentAgentSmart
-                          ? '将 RhythmRouter Auto 与统一模型池内所有已启用模型同步写入该 Agent 的模型列表'
-                          : '将统一模型池内所有已启用模型同步写入该 Agent 的模型列表（未开启语义路由，不注入 Auto）'
+                          ? L(
+                              '将 RhythmRouter Auto 与统一模型池内所有已启用模型同步写入该 Agent 的模型列表',
+                              'Write RhythmRouter Auto plus every enabled model in the pool to this agent\'s model list',
+                            )
+                          : L(
+                              '将统一模型池内所有已启用模型同步写入该 Agent 的模型列表（未开启语义路由，不注入 Auto）',
+                              'Write every enabled model in the pool to this agent\'s model list (semantic routing off, so no Auto entry)',
+                            )
                       }
                       className="h-8 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-xs font-medium cursor-pointer"
                     >
-                      同步模型列表 ({currentAgentSyncCount})
+                      {L('同步模型列表', 'Sync model list')} ({currentAgentSyncCount})
                     </button>
                   )}
                 <button
@@ -839,10 +925,10 @@ export function App() {
                   }`}
                 >
                   {!currentAgent.bound
-                    ? '一键接管'
+                    ? L('一键接管', 'Bind')
                     : isDrifted(currentAgent.drift)
-                      ? '修复配置漂移'
-                      : '还原原始配置'}
+                      ? L('修复配置漂移', 'Repair drift')
+                      : L('还原原始配置', 'Restore original')}
                 </button>
               </div>
             </>
@@ -851,9 +937,9 @@ export function App() {
           {page === 'settings' && (
             <div className="flex items-center gap-2.5 min-w-0">
               <Settings className="w-4 h-4 shrink-0" />
-              <h1 className="text-[15px] font-semibold tracking-tight truncate">设置</h1>
+              <h1 className="text-[15px] font-semibold tracking-tight truncate">{L('设置', 'Settings')}</h1>
               <span className="hidden sm:inline text-xs text-[var(--muted-foreground)] truncate">
-                本地网关端点、主题外观与数据导出
+                {L('本地网关端点、主题外观与数据导出', 'Local gateway endpoints, language, appearance and data export')}
               </span>
             </div>
           )}
@@ -957,16 +1043,16 @@ export function App() {
               onClick={() => {
                 navigator.clipboard?.writeText(toast.msg);
               }}
-              title="复制错误信息"
+              title={L('复制错误信息', 'Copy error message')}
               className="h-6 px-1.5 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1 shrink-0 cursor-pointer"
             >
               <Copy className="w-3 h-3" />
-              <span>复制</span>
+              <span>{L('复制', 'Copy')}</span>
             </button>
           )}
           <button
             onClick={() => setToast(null)}
-            title="关闭"
+            title={L('关闭', 'Close')}
             className="h-6 w-6 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center justify-center shrink-0 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />

@@ -44,19 +44,19 @@ RhythmRouter is a single local endpoint (default `http://127.0.0.1:3425`) that s
 
 **Demo** — try a query in the routing playground and watch X-Ray log the decisions:
 
-![Demo — routing playground and X-Ray](docs/images/demo.gif)
+![Demo — routing playground and X-Ray](docs/images/demo.en.gif)
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/plans.png" alt="Unified model pool" /><br/><sub><b>Unified model pool</b> — plans pooled by endpoint, priority order, weights, failover</sub></td>
-<td width="50%"><img src="docs/images/studio.png" alt="Semantic routing" /><br/><sub><b>Semantic routing</b> — C0–C3 tier bindings, fast-path rules, Cache-Aware gate, live playground</sub></td>
+<td width="50%"><img src="docs/images/en/plans.png" alt="Unified model pool" /><br/><sub><b>Unified model pool</b> — plans pooled by endpoint, priority order, weights, failover</sub></td>
+<td width="50%"><img src="docs/images/en/studio.png" alt="Semantic routing" /><br/><sub><b>Semantic routing</b> — C0–C3 tier bindings, fast-path rules, Cache-Aware gate, live playground</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/images/xray.png" alt="X-Ray" /><br/><sub><b>X-Ray</b> — per-request route verdict, tier distribution, cost and cache accounting, calibration feedback</sub></td>
+<td colspan="2"><img src="docs/images/en/xray.png" alt="X-Ray" /><br/><sub><b>X-Ray</b> — per-request route verdict, tier distribution, cost and cache accounting, calibration feedback</sub></td>
 </tr>
 </table>
 
-> The desktop console is a local web UI embedded in the binary. Its interface is currently in Chinese; an English UI is on the [roadmap](#roadmap).
+> The desktop console is a local web UI embedded in the binary. It ships in English and Simplified Chinese: the interface follows your system language on first launch, and you can switch it anytime under **Settings → Language**.
 
 ## Supported agents
 
@@ -249,9 +249,9 @@ The installers are not code-signed yet. Verify the download against `SHA256SUMS.
 </details>
 
 <details>
-<summary><b>The console UI is in Chinese — can I still use it?</b></summary>
+<summary><b>Is the console UI available in English?</b></summary>
 
-Yes — the layout is icon-driven and routing is language-agnostic. An English UI is planned; PRs adding i18n infrastructure are very welcome.
+Yes. The console ships in English and Simplified Chinese. It follows your system language on first launch, and you can switch instantly under **Settings → Language** — no restart needed. Routing itself is language-agnostic.
 </details>
 
 <details>
@@ -269,7 +269,7 @@ It's designed as a local single-user tool and binds to `127.0.0.1` by default. E
 ## Roadmap
 
 - [ ] macOS and Linux builds (gateway + desktop shell, ONNX runtime assets)
-- [ ] English UI / i18n
+- [x] English UI / i18n (English + Simplified Chinese, switchable in Settings)
 - [ ] Code signing and Tauri auto-update
 - [ ] More agent adapters (tell us which one you use)
 - [ ] Docs site and a public comparison benchmark

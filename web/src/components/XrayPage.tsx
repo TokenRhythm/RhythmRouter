@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AgentLogo } from './AgentLogo';
+import { L } from '../i18n';
 import type { XrayLog } from '../types';
 
 interface Props {
@@ -12,28 +13,32 @@ interface Props {
   };
 }
 
-const ACTION_META: Record<string, { label: string; chip: string }> = {
-  first_turn: { label: '会话首轮路由', chip: 'chip-neutral' },
-  tool_loop_sticky: { label: 'Tool Loop 粘性留守', chip: 'chip-neutral' },
-  explicit_override: { label: '显式标签强制切换', chip: 'chip-smart' },
-  policy_off_switch: { label: '纯语义切换 (门控关闭)', chip: 'chip-success' },
-  cache_stay_conservative: { label: 'Cache 拦截 (保守)', chip: 'chip-warning' },
-  cache_stay_economic: { label: 'Cache 拦截 (经济)', chip: 'chip-warning' },
-  upgrade_allow: { label: '升档放行 · 质量优先', chip: 'chip-smart' },
-  upgrade_break_cache: { label: '升档放行 · 清洗历史', chip: 'chip-smart' },
-  cold_switch: { label: '缓存已冷 · 直接路由', chip: 'chip-success' },
-  cold_cache_switch: { label: '缓存已冷 · 直接路由', chip: 'chip-success' },
-  economic_downgrade: { label: '经济放行降档', chip: 'chip-success' },
-  economic_downgrade_switch: { label: '经济放行降档', chip: 'chip-success' },
-  same_tier_reuse: { label: '同档复用缓存', chip: 'chip-neutral' },
-  rejected_body_too_large: { label: '网关拒绝 · 请求体超限', chip: 'chip-danger' },
-};
+function actionMeta(): Record<string, { label: string; chip: string }> {
+  return {
+    first_turn: { label: L('会话首轮路由', 'First turn of session'), chip: 'chip-neutral' },
+    tool_loop_sticky: { label: L('Tool Loop 粘性留守', 'Tool loop stays sticky'), chip: 'chip-neutral' },
+    explicit_override: { label: L('显式标签强制切换', 'Explicit tag override'), chip: 'chip-smart' },
+    policy_off_switch: { label: L('纯语义切换 (门控关闭)', 'Pure semantic switch (gate off)'), chip: 'chip-success' },
+    cache_stay_conservative: { label: L('Cache 拦截 (保守)', 'Cache hold (conservative)'), chip: 'chip-warning' },
+    cache_stay_economic: { label: L('Cache 拦截 (经济)', 'Cache hold (economic)'), chip: 'chip-warning' },
+    upgrade_allow: { label: L('升档放行 · 质量优先', 'Upgrade allowed · quality first'), chip: 'chip-smart' },
+    upgrade_break_cache: { label: L('升档放行 · 清洗历史', 'Upgrade allowed · history sanitized'), chip: 'chip-smart' },
+    cold_switch: { label: L('缓存已冷 · 直接路由', 'Cache cold · route directly'), chip: 'chip-success' },
+    cold_cache_switch: { label: L('缓存已冷 · 直接路由', 'Cache cold · route directly'), chip: 'chip-success' },
+    economic_downgrade: { label: L('经济放行降档', 'Economic downgrade allowed'), chip: 'chip-success' },
+    economic_downgrade_switch: { label: L('经济放行降档', 'Economic downgrade allowed'), chip: 'chip-success' },
+    same_tier_reuse: { label: L('同档复用缓存', 'Same tier reuses cache'), chip: 'chip-neutral' },
+    rejected_body_too_large: { label: L('网关拒绝 · 请求体超限', 'Rejected by gateway · body too large'), chip: 'chip-danger' },
+  };
+}
 
-const FEEDBACK_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'too_low', label: '判低了' },
-  { value: 'ok', label: '准确' },
-  { value: 'too_high', label: '判高了' },
-];
+function feedbackOptions(): Array<{ value: string; label: string }> {
+  return [
+    { value: 'too_low', label: L('判低了', 'Too low') },
+    { value: 'ok', label: L('准确', 'Right') },
+    { value: 'too_high', label: L('判高了', 'Too high') },
+  ];
+}
 
 const CNY_PER_USD = 7.25;
 
@@ -82,29 +87,37 @@ function compactThinkingChip(
   const outEff = extractEffort(outbound);
   const inOff = isDisabled(inbound);
   const outOff = isDisabled(outbound);
-  const title = `客户端请求: ${inbound || '未指定'} → 实际发往上游: ${outbound || '未发送（上游默认/不支持）'}`;
+  const title = L(
+    `客户端请求: ${inbound || '未指定'} → 实际发往上游: ${outbound || '未发送（上游默认/不支持）'}`,
+    `Client request: ${inbound || 'unspecified'} → sent upstream: ${outbound || 'not sent (upstream default / unsupported)'}`,
+  );
 
   if (inOff || outOff) {
-    return { label: '思考 关', tone: 'chip-neutral', title };
+    return { label: L('思考 关', 'thinking off'), tone: 'chip-neutral', title };
   }
   if (outEff) {
     return {
-      label: inEff && inEff !== outEff ? `思考 ${inEff}→${outEff}` : `思考 ${outEff}`,
+      label:
+        inEff && inEff !== outEff
+          ? L(`思考 ${inEff}→${outEff}`, `thinking ${inEff}→${outEff}`)
+          : L(`思考 ${outEff}`, `thinking ${outEff}`),
       tone: 'chip-smart',
       title,
     };
   }
   if (outbound && /(?:thinking=enabled|enable_thinking=true)/i.test(outbound)) {
     return {
-      label: inEff ? `思考 开（忽略 ${inEff}）` : '思考 开',
+      label: inEff
+        ? L(`思考 开（忽略 ${inEff}）`, `thinking on (ignoring ${inEff})`)
+        : L('思考 开', 'thinking on'),
       tone: 'chip-neutral',
       title,
     };
   }
   if (inEff) {
-    return { label: `思考 ${inEff}→略过`, tone: 'chip-warning', title };
+    return { label: L(`思考 ${inEff}→略过`, `thinking ${inEff}→dropped`), tone: 'chip-warning', title };
   }
-  return { label: '思考 开', tone: 'chip-neutral', title };
+  return { label: L('思考 开', 'thinking on'), tone: 'chip-neutral', title };
 }
 
 function tierBadge(tier: string) {
@@ -234,12 +247,12 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
 
   const filterOptions = scopedAgent
     ? [
-        ['all', '全部'],
-        ['cache_stay', 'Cache 拦截'],
-        ['shadow', '影子'],
+        ['all', L('全部', 'All')],
+        ['cache_stay', L('Cache 拦截', 'Cache hold')],
+        ['shadow', L('影子', 'Shadow')],
       ]
     : [
-        ['all', '全部'],
+        ['all', L('全部', 'All')],
         ['antigravity', 'Antigravity'],
         ['claude-code', 'Claude Code CLI'],
         ['claude-desktop', 'Claude Desktop'],
@@ -248,8 +261,8 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
         ['opencode', 'OpenCode'],
         ['zcode', 'ZCode'],
         ['workbuddy', 'WorkBuddy'],
-        ['cache_stay', 'Cache 拦截'],
-        ['shadow', '影子'],
+        ['cache_stay', L('Cache 拦截', 'Cache hold')],
+        ['shadow', L('影子', 'Shadow')],
       ];
 
   const current =
@@ -261,27 +274,27 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
           <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-            <span>累计路由记录</span>
+            <span>{L('累计路由记录', 'Routing decisions')}</span>
             <span className="inline-flex items-center gap-1 font-mono">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
                   sseConnected ? 'bg-[var(--success)]' : 'bg-[var(--warning)]'
                 }`}
               />
-              {sseConnected ? 'SSE 实时' : '重连中'}
+              {sseConnected ? L('SSE 实时', 'SSE live') : L('重连中', 'Reconnecting')}
             </span>
           </div>
           <div className="mt-1 flex items-baseline justify-between">
             <span className="text-lg font-semibold font-mono">{stats.total}</span>
             <span className="text-xs text-[var(--muted-foreground)]">
-              快路径 {stats.fastPct}%
+              {L('快路径', 'Fast path')} {stats.fastPct}%
             </span>
           </div>
         </div>
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
           <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-            <span>累计花费</span>
+            <span>{L('累计花费', 'Total spend')}</span>
             <span className="font-mono">≈ {formatCny(stats.totalCostUsd)}</span>
           </div>
           <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -294,8 +307,8 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
               }`}
             >
               {stats.totalSavedUsd > 0
-                ? `省 ${formatUsd(stats.totalSavedUsd)} (-${stats.savedPct}%)`
-                : '按实价计费'}
+                ? L(`省 ${formatUsd(stats.totalSavedUsd)} (-${stats.savedPct}%)`, `saved ${formatUsd(stats.totalSavedUsd)} (-${stats.savedPct}%)`)
+                : L('按实价计费', 'at actual cost')}
             </span>
           </div>
         </div>
@@ -304,12 +317,18 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
           className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3"
           title={
             stats.cacheableDenom > 0
-              ? `真实缓存命中 ${formatTok(stats.cacheableHits)} / 应命中历史前缀 ${formatTok(stats.cacheableDenom)} tok（已排除首轮冷启动、短上下文与估算记录）`
-              : '暂无可缓存续轮（需同会话 5 分钟内且上轮上下文 ≥ 1024 tok 并有真实 usage 回报）'
+              ? L(
+                  `真实缓存命中 ${formatTok(stats.cacheableHits)} / 应命中历史前缀 ${formatTok(stats.cacheableDenom)} tok（已排除首轮冷启动、短上下文与估算记录）`,
+                  `Real cache hits ${formatTok(stats.cacheableHits)} / cacheable history prefix ${formatTok(stats.cacheableDenom)} tok (cold first turns, short contexts and estimated logs excluded)`,
+                )
+              : L(
+                  '暂无可缓存续轮（需同会话 5 分钟内且上轮上下文 ≥ 1024 tok 并有真实 usage 回报）',
+                  'No cacheable follow-up turns yet (same session within 5 min, previous context ≥ 1024 tok and real usage reported)',
+                )
           }
         >
           <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-            <span>Cache 有效命中</span>
+            <span>{L('Cache 有效命中', 'Effective cache hit')}</span>
             {stats.cacheableDenom > 0 && (
               <span className="font-mono text-[11px]">
                 {formatTok(stats.cacheableHits)}/{formatTok(stats.cacheableDenom)}
@@ -321,34 +340,37 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
               {stats.effectiveCacheHitPct !== null ? `${stats.effectiveCacheHitPct}%` : '—'}
             </span>
             <span className="text-xs text-[var(--muted-foreground)]">
-              拦截留守 {stats.stayed} 次
+              {L(`拦截留守 ${stats.stayed} 次`, `held by cache ${stats.stayed}×`)}
             </span>
           </div>
         </div>
 
         <div
           className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3"
-          title={`总输入 ${stats.totalInputTokens.toLocaleString()} · 缓存输入 ${stats.totalCachedTokens.toLocaleString()} (${stats.cachedInputSharePct}%) · 输出 ${stats.totalOutputTokens.toLocaleString()}`}
+          title={L(
+            `总输入 ${stats.totalInputTokens.toLocaleString()} · 缓存输入 ${stats.totalCachedTokens.toLocaleString()} (${stats.cachedInputSharePct}%) · 输出 ${stats.totalOutputTokens.toLocaleString()}`,
+            `Input ${stats.totalInputTokens.toLocaleString()} · cached input ${stats.totalCachedTokens.toLocaleString()} (${stats.cachedInputSharePct}%) · output ${stats.totalOutputTokens.toLocaleString()}`,
+          )}
         >
           <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-            <span>Token 用量</span>
-            <span className="font-mono text-[11px]">缓存占比 {stats.cachedInputSharePct}%</span>
+            <span>{L('Token 用量', 'Token usage')}</span>
+            <span className="font-mono text-[11px]">{L('缓存占比', 'Cached')} {stats.cachedInputSharePct}%</span>
           </div>
           <div className="mt-1.5 grid grid-cols-3 gap-1.5 font-mono">
             <div className="min-w-0">
-              <div className="text-[10px] text-[var(--muted-foreground)]">总输入</div>
+              <div className="text-[10px] text-[var(--muted-foreground)]">{L('总输入', 'Input')}</div>
               <div className="text-xs font-semibold truncate">
                 {formatTok(stats.totalInputTokens)}
               </div>
             </div>
             <div className="min-w-0">
-              <div className="text-[10px] text-[var(--muted-foreground)]">缓存输入</div>
+              <div className="text-[10px] text-[var(--muted-foreground)]">{L('缓存输入', 'Cached')}</div>
               <div className="text-xs font-semibold text-[var(--success)] truncate">
                 {formatTok(stats.totalCachedTokens)}
               </div>
             </div>
             <div className="min-w-0">
-              <div className="text-[10px] text-[var(--muted-foreground)]">输出</div>
+              <div className="text-[10px] text-[var(--muted-foreground)]">{L('输出', 'Output')}</div>
               <div className="text-xs font-semibold truncate">
                 {formatTok(stats.totalOutputTokens)}
               </div>
@@ -358,7 +380,7 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 space-y-1.5">
           <div className="flex justify-between text-xs text-[var(--muted-foreground)]">
-            <span>C0–C3 分布 · 轻档 {stats.c01Share}%</span>
+            <span>{L('C0–C3 分布 · 轻档', 'C0–C3 split · light tiers')} {stats.c01Share}%</span>
             <span className="font-mono">
               {stats.pcts.C0}/{stats.pcts.C1}/{stats.pcts.C2}/{stats.pcts.C3}%
             </span>
@@ -403,19 +425,25 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                 );
               })}
             </div>
-            <span className="text-xs text-[var(--muted-foreground)]">点选查看决策链</span>
+            <span className="text-xs text-[var(--muted-foreground)]">{L('点选查看决策链', 'Click a row to inspect')}</span>
           </div>
 
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-xs text-[var(--muted-foreground)]">
               {scopedAgent
-                ? `暂无 ${scopedAgent.displayName} 的路由决策日志。在 ${scopedAgent.displayName} 中发起对话后，实时记录将通过 SSE 自动推入此处。`
-                : '暂无路由决策日志。接入任意 Agent 或通过本地网关发起请求后，实时记录将通过 SSE 自动推入此处。'}
+                ? L(
+                    `暂无 ${scopedAgent.displayName} 的路由决策日志。在 ${scopedAgent.displayName} 中发起对话后，实时记录将通过 SSE 自动推入此处。`,
+                    `No routing decisions for ${scopedAgent.displayName} yet. Start a conversation there and live records will stream in over SSE.`,
+                  )
+                : L(
+                    '暂无路由决策日志。接入任意 Agent 或通过本地网关发起请求后，实时记录将通过 SSE 自动推入此处。',
+                    'No routing decisions yet. Bind an agent or send a request through the local gateway and live records will stream in over SSE.',
+                  )}
             </div>
           ) : (
             <div className="divide-y divide-[var(--card-border)] max-h-[540px] overflow-y-auto">
               {filtered.map((l) => {
-                const act = ACTION_META[l.cache_action] || {
+                const act = actionMeta()[l.cache_action] || {
                   label: l.cache_action,
                   chip: 'chip-neutral',
                 };
@@ -443,7 +471,7 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                           {l.engine} {l.latency_ms.toFixed(1)}ms
                         </span>
                         {l.shadow && (
-                          <span className="chip-warning px-1.5 py-0.5 rounded-full">影子</span>
+                          <span className="chip-warning px-1.5 py-0.5 rounded-full">{L('影子', 'Shadow')}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -456,7 +484,7 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                         )}
                       </div>
                     </div>
-                    <div className="text-xs truncate">{l.query_excerpt || '(空消息)'}</div>
+                    <div className="text-xs truncate">{l.query_excerpt || L('(空消息)', '(empty message)')}</div>
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                         <span className={`${act.chip} px-1.5 py-0.5 rounded-full`}>
@@ -480,7 +508,10 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                         </span>
                         {(l.cost_usd || 0) > 0 && (
                           <span
-                            title={`约合 ${formatCny(l.cost_usd || 0)}${l.usage_estimated ? '（基于流式字符估算）' : '（上游精确账单）'}`}
+                            title={L(
+                              `约合 ${formatCny(l.cost_usd || 0)}${l.usage_estimated ? '（基于流式字符估算）' : '（上游精确账单）'}`,
+                              `≈ ${formatCny(l.cost_usd || 0)}${l.usage_estimated ? ' (estimated from streamed characters)' : ' (upstream billing)'}`,
+                            )}
                             className="text-[var(--foreground)] font-semibold shrink-0"
                           >
                             {formatUsd(l.cost_usd || 0, l.usage_estimated)}
@@ -499,14 +530,14 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
         <div className="lg:col-span-5 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3.5 text-xs">
           {!current ? (
             <div className="py-10 text-center text-[var(--muted-foreground)]">
-              选择左侧一条决策记录查看完整推理与缓存成本对比
+              {L('选择左侧一条决策记录查看完整推理与缓存成本对比', 'Pick a decision on the left to see the full reasoning and cache cost comparison')}
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-2.5">
                 <div className="min-w-0">
                   <div className="text-[13px] font-semibold truncate">
-                    {current.agent_id} · 决策详情
+                    {current.agent_id} · {L('决策详情', 'Decision detail')}
                   </div>
                   <div className="font-mono text-[var(--muted-foreground)] truncate">
                     {current.session_key} · {formatTime(current.ts)}
@@ -516,18 +547,18 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
               </div>
 
               <div className="rounded-lg surface-subtle border border-[var(--card-border)] p-2.5 leading-relaxed break-words">
-                {current.query_excerpt || '(空消息)'}
+                {current.query_excerpt || L('(空消息)', '(empty message)')}
               </div>
 
               <div className="grid grid-cols-2 gap-2 font-mono">
                 <div className="rounded-lg surface-subtle border border-[var(--card-border)] p-2">
-                  <div className="text-[var(--muted-foreground)]">引擎 / 耗时</div>
+                  <div className="text-[var(--muted-foreground)]">{L('引擎 / 耗时', 'Engine / latency')}</div>
                   <div className="mt-0.5 font-semibold">
                     {current.engine} · {current.latency_ms.toFixed(1)}ms
                   </div>
                 </div>
                 <div className="rounded-lg surface-subtle border border-[var(--card-border)] p-2">
-                  <div className="text-[var(--muted-foreground)]">意图 / TTFT</div>
+                  <div className="text-[var(--muted-foreground)]">{L('意图 / TTFT', 'Intent / TTFT')}</div>
                   <div className="mt-0.5 font-semibold">
                     {current.intent} · {current.ttft_ms}ms
                   </div>
@@ -537,7 +568,7 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
               {(current.inbound_thinking || current.outbound_thinking) && (
                 <div className="rounded-lg surface-subtle border border-[var(--card-border)] p-3 space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium">思考强度与参数透视</span>
+                    <span className="font-medium">{L('思考强度与参数透视', 'Thinking effort & parameters')}</span>
                     {(() => {
                       const chip = compactThinkingChip(
                         current.inbound_thinking,
@@ -551,18 +582,18 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                     })()}
                   </div>
                   <div className="flex items-start justify-between gap-2 text-[11px]">
-                    <span className="text-[var(--muted-foreground)] shrink-0">客户端请求</span>
+                    <span className="text-[var(--muted-foreground)] shrink-0">{L('客户端请求', 'Client request')}</span>
                     <code className="font-mono text-right text-[var(--foreground)] break-all">
-                      {current.inbound_thinking || '未指定（默认）'}
+                      {current.inbound_thinking || L('未指定（默认）', 'unspecified (default)')}
                     </code>
                   </div>
                   <div className="flex items-start justify-between gap-2 text-[11px]">
-                    <span className="text-[var(--muted-foreground)] shrink-0">实际发往上游</span>
+                    <span className="text-[var(--muted-foreground)] shrink-0">{L('实际发往上游', 'Sent upstream')}</span>
                     <code className="font-mono text-right text-[var(--foreground)] break-all">
                       {current.outbound_thinking ||
                         (current.inbound_thinking
-                          ? '未发送（目标模型不支持 effort / 已省略）'
-                          : '未指定（上游默认）')}
+                          ? L('未发送（目标模型不支持 effort / 已省略）', 'not sent (model does not support effort / omitted)')
+                          : L('未指定（上游默认）', 'unspecified (upstream default)'))}
                     </code>
                   </div>
                 </div>
@@ -570,17 +601,17 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
 
               <div className="rounded-lg surface-subtle border border-[var(--card-border)] p-3 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium">本轮花费与 Token 明细</span>
+                  <span className="font-medium">{L('本轮花费与 Token 明细', 'Turn cost & token breakdown')}</span>
                   <span className="text-[11px] font-mono text-[var(--muted-foreground)]">
                     {current.usage_estimated
-                      ? '流式估算'
+                      ? L('流式估算', 'stream estimate')
                       : current.input_tokens > 0 || current.output_tokens > 0
-                        ? '上游实测'
-                        : '流式进行中 / 无用量'}
+                        ? L('上游实测', 'upstream metered')
+                        : L('流式进行中 / 无用量', 'streaming / no usage')}
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[var(--muted-foreground)]">本轮实付</span>
+                  <span className="text-[var(--muted-foreground)]">{L('本轮实付', 'Charged this turn')}</span>
                   <span className="font-mono font-semibold text-[13px] text-[var(--foreground)]">
                     {formatUsd(current.cost_usd || 0, current.usage_estimated)}{' '}
                     <span className="text-xs font-normal text-[var(--muted-foreground)]">
@@ -590,9 +621,9 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                 </div>
                 {(current.baseline_cost_usd || 0) > (current.cost_usd || 0) && (
                   <div className="flex items-center justify-between text-[var(--muted-foreground)]">
-                    <span>对比旗舰基线 ({formatUsd(current.baseline_cost_usd || 0)})</span>
+                    <span>{L('对比旗舰基线', 'vs flagship baseline')} ({formatUsd(current.baseline_cost_usd || 0)})</span>
                     <span className="font-mono font-medium text-[var(--success)]">
-                      省{' '}
+                      {L('省', 'saved')}{' '}
                       {formatUsd(
                         (current.baseline_cost_usd || 0) - (current.cost_usd || 0),
                       )}
@@ -601,32 +632,32 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                 )}
                 <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-[var(--card-border)] font-mono text-[11px] text-[var(--muted-foreground)]">
                   <div>
-                    输入 <span className="text-[var(--foreground)]">{formatTok(current.input_tokens)}</span>
+                    {L('输入', 'In')} <span className="text-[var(--foreground)]">{formatTok(current.input_tokens)}</span>
                   </div>
                   <div>
-                    缓存 <span className="text-[var(--success)]">{formatTok(current.cached_tokens)}</span>
+                    {L('缓存', 'Cache')} <span className="text-[var(--success)]">{formatTok(current.cached_tokens)}</span>
                   </div>
                   <div className="text-right">
-                    输出 <span className="text-[var(--foreground)]">{formatTok(current.output_tokens)}</span>
+                    {L('输出', 'Out')} <span className="text-[var(--foreground)]">{formatTok(current.output_tokens)}</span>
                   </div>
                 </div>
               </div>
 
               <div className="rounded-lg surface-subtle border border-[var(--card-border)] p-3 space-y-1">
                 <div className="flex justify-between font-medium">
-                  <span>Cache-Aware 成本评估</span>
+                  <span>{L('Cache-Aware 成本评估', 'Cache-aware cost estimate')}</span>
                   <span className="font-mono text-[var(--muted-foreground)]">
-                    缓存 {(current.cached_tokens / 1000).toFixed(1)}K · 输入 {current.input_tokens}
+                    {L('缓存', 'cached')} {(current.cached_tokens / 1000).toFixed(1)}K · {L('输入', 'in')} {current.input_tokens}
                   </span>
                 </div>
                 <div className="flex justify-between text-[var(--muted-foreground)]">
-                  <span>留守等效成本 (stay)</span>
+                  <span>{L('留守等效成本 (stay)', 'Equivalent cost if staying')}</span>
                   <span className="font-mono text-[var(--foreground)]">
                     {current.cost_stay.toFixed(2)}
                   </span>
                 </div>
                 <div className="flex justify-between text-[var(--muted-foreground)]">
-                  <span>切换重算成本 (switch)</span>
+                  <span>{L('切换重算成本 (switch)', 'Cost if switching')}</span>
                   <span className="font-mono text-[var(--foreground)]">
                     {current.cost_switch.toFixed(2)}
                   </span>
@@ -635,14 +666,14 @@ export function XrayPage({ logs, sseConnected, onFeedback, scopedAgent }: Props)
                   {current.reason}
                 </div>
                 <div className="font-semibold tone-smart-text">
-                  最终落位：{current.final_plan_id} ({current.final_model})
+                  {L('最终落位：', 'Final pick: ')}{current.final_plan_id} ({current.final_model})
                 </div>
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[var(--muted-foreground)]">校准反馈</span>
+                <span className="text-[var(--muted-foreground)]">{L('校准反馈', 'Calibration feedback')}</span>
                 <div className="flex gap-1.5">
-                  {FEEDBACK_OPTIONS.map((opt) => (
+                  {feedbackOptions().map((opt) => (
                     <button
                       key={opt.value}
                       onClick={() => onFeedback(current.id, opt.value)}

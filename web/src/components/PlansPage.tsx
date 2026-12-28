@@ -21,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { api, IS_TAURI, openExternalUrl } from '../api';
+import { L } from '../i18n';
 import {
   formatProtocol,
   formatTtl,
@@ -77,11 +78,15 @@ const MICU_WEBSITE_URL = 'https://www.micuapi.ai';
 const PRESETS: PresetDef[] = [
   {
     key: 'tokenrhythm',
-    label: 'TokenRhythm 基元律动 (OpenAI Chat 聚合)',
+    get label() {
+      return L('TokenRhythm 基元律动 (OpenAI Chat 聚合)', 'TokenRhythm (OpenAI Chat aggregation)');
+    },
     name: 'TokenRhythm',
     vendor: 'TokenRhythm',
     category: 'sponsor',
-    tagline: '官方赞助商 · 一把密钥直连 DeepSeek / Qwen / GLM / Kimi / MiniMax',
+    get tagline() {
+      return L('官方赞助商 · 一把密钥直连 DeepSeek / Qwen / GLM / Kimi / MiniMax', 'Official sponsor · one key for DeepSeek / Qwen / GLM / Kimi / MiniMax');
+    },
     protocol: 'openai_chat',
     base_url: 'https://tokenrhythm.studio/v1',
     model_id: 'deepseek-v4-pro-0813',
@@ -115,11 +120,15 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'tokenrhythm-anthropic',
-    label: 'TokenRhythm 基元律动 (Anthropic Messages 兼容)',
+    get label() {
+      return L('TokenRhythm 基元律动 (Anthropic Messages 兼容)', 'TokenRhythm (Anthropic Messages compatible)');
+    },
     name: 'TokenRhythm',
     vendor: 'TokenRhythm',
     category: 'sponsor',
-    tagline: '官方赞助商 · Anthropic Messages 协议直连',
+    get tagline() {
+      return L('官方赞助商 · Anthropic Messages 协议直连', 'Official sponsor · native Anthropic Messages protocol');
+    },
     protocol: 'anthropic',
     base_url: 'https://tokenrhythm.studio',
     model_id: 'deepseek-v4-pro-0813',
@@ -145,11 +154,15 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'openrouter',
-    label: 'OpenRouter 聚合网关 (OpenAI Chat)',
+    get label() {
+      return L('OpenRouter 聚合网关 (OpenAI Chat)', 'OpenRouter gateway (OpenAI Chat)');
+    },
     name: 'OpenRouter',
     vendor: 'OpenRouter',
     category: 'aggregator',
-    tagline: '国际多厂聚合网关',
+    get tagline() {
+      return L('国际多厂聚合网关', 'Multi-vendor international gateway');
+    },
     protocol: 'openai_chat',
     base_url: 'https://openrouter.ai/api/v1',
     model_id: 'anthropic/claude-sonnet-4',
@@ -165,11 +178,15 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'micu',
-    label: 'MicuAPI 聚合站 (Anthropic Messages)',
+    get label() {
+      return L('MicuAPI 聚合站 (Anthropic Messages)', 'MicuAPI (Anthropic Messages)');
+    },
     name: 'MicuAPI',
     vendor: 'Micu',
     category: 'aggregator',
-    tagline: 'Claude / GPT / Gemini 多协议聚合',
+    get tagline() {
+      return L('Claude / GPT / Gemini 多协议聚合', 'Claude / GPT / Gemini multi-protocol aggregation');
+    },
     protocol: 'anthropic',
     base_url: 'https://www.micuapi.ai',
     model_id: 'claude-sonnet-5-5',
@@ -188,12 +205,16 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'micu-openai',
-    label: 'MicuAPI 聚合站 (OpenAI Chat)',
+    get label() {
+      return L('MicuAPI 聚合站 (OpenAI Chat)', 'MicuAPI (OpenAI Chat)');
+    },
     name: 'MicuAPI',
     vendor: 'Micu',
     category: 'aggregator',
     hiddenInPicker: true,
-    tagline: 'GPT / Gemini OpenAI 兼容聚合',
+    get tagline() {
+      return L('GPT / Gemini OpenAI 兼容聚合', 'GPT / Gemini OpenAI-compatible aggregation');
+    },
     protocol: 'openai_chat',
     base_url: 'https://www.micuapi.ai/v1',
     model_id: 'gpt-6.1-sol',
@@ -211,11 +232,15 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'siliconflow',
-    label: 'SiliconFlow 硅基流动 (OpenAI Chat)',
+    get label() {
+      return L('SiliconFlow 硅基流动 (OpenAI Chat)', 'SiliconFlow (OpenAI Chat)');
+    },
     name: 'SiliconFlow',
     vendor: 'SiliconFlow',
     category: 'aggregator',
-    tagline: '国内开源模型云聚合',
+    get tagline() {
+      return L('国内开源模型云聚合', 'Open-source model cloud aggregation');
+    },
     protocol: 'openai_chat',
     base_url: 'https://api.siliconflow.cn/v1',
     model_id: 'deepseek-ai/DeepSeek-V3',
@@ -235,7 +260,9 @@ const PRESETS: PresetDef[] = [
     name: 'Claude',
     vendor: 'Anthropic',
     category: 'official',
-    tagline: 'Anthropic 官方 API',
+    get tagline() {
+      return L('Anthropic 官方 API', 'Official Anthropic API');
+    },
     protocol: 'anthropic',
     base_url: 'https://api.anthropic.com',
     model_id: 'claude-opus-4-6',
@@ -246,11 +273,15 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'deepseek',
-    label: 'DeepSeek 官方 API (OpenAI Chat)',
+    get label() {
+      return L('DeepSeek 官方 API (OpenAI Chat)', 'DeepSeek official API (OpenAI Chat)');
+    },
     name: 'DeepSeek',
     vendor: 'DeepSeek',
     category: 'official',
-    tagline: 'DeepSeek 官方直连',
+    get tagline() {
+      return L('DeepSeek 官方直连', 'Official DeepSeek direct');
+    },
     protocol: 'openai_chat',
     base_url: 'https://api.deepseek.com/v1',
     model_id: 'deepseek-chat',
@@ -261,11 +292,17 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'bailian',
-    label: '阿里云百炼 Coding / DashScope (OpenAI)',
-    name: '阿里云百炼',
+    get label() {
+      return L('阿里云百炼 Coding / DashScope (OpenAI)', 'Alibaba Cloud Bailian Coding / DashScope (OpenAI)');
+    },
+    get name() {
+      return L('阿里云百炼', 'Alibaba Bailian');
+    },
     vendor: 'Bailian',
     category: 'official',
-    tagline: 'DashScope / 通义千问',
+    get tagline() {
+      return L('DashScope / 通义千问', 'DashScope / Qwen');
+    },
     protocol: 'openai_chat',
     base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
     model_id: 'qwen3-coder-plus',
@@ -285,7 +322,9 @@ const PRESETS: PresetDef[] = [
     name: 'Kimi',
     vendor: 'Moonshot',
     category: 'official',
-    tagline: '月之暗面 Moonshot 官方',
+    get tagline() {
+      return L('月之暗面 Moonshot 官方', 'Official Moonshot AI');
+    },
     protocol: 'openai_chat',
     base_url: 'https://api.moonshot.cn/v1',
     model_id: 'kimi-k2-turbo-preview',
@@ -300,7 +339,9 @@ const PRESETS: PresetDef[] = [
     name: 'GLM',
     vendor: 'Zhipu',
     category: 'official',
-    tagline: '智谱开放平台官方',
+    get tagline() {
+      return L('智谱开放平台官方', 'Official Zhipu open platform');
+    },
     protocol: 'openai_chat',
     base_url: 'https://open.bigmodel.cn/api/paas/v4',
     model_id: 'glm-4.7',
@@ -311,11 +352,17 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'volc',
-    label: '火山方舟 Coding Plan (OpenAI)',
-    name: '火山方舟',
+    get label() {
+      return L('火山方舟 Coding Plan (OpenAI)', 'Volcano Ark Coding Plan (OpenAI)');
+    },
+    get name() {
+      return L('火山方舟', 'Volcano Ark');
+    },
     vendor: 'Volcengine',
     category: 'official',
-    tagline: '字节火山引擎方舟',
+    get tagline() {
+      return L('字节火山引擎方舟', 'ByteDance Volcengine Ark');
+    },
     protocol: 'openai_chat',
     base_url: 'https://ark.cn-beijing.volces.com/api/v3',
     model_id: 'doubao-seed-code',
@@ -326,11 +373,15 @@ const PRESETS: PresetDef[] = [
   },
   {
     key: 'custom',
-    label: '自定义 OpenAI / Anthropic 聚合站',
+    get label() {
+      return L('自定义 OpenAI / Anthropic 聚合站', 'Custom OpenAI / Anthropic gateway');
+    },
     name: 'Custom Hub',
     vendor: 'Custom',
     category: 'custom',
-    tagline: '任意兼容端点 / 本地网关',
+    get tagline() {
+      return L('任意兼容端点 / 本地网关', 'Any compatible endpoint / local gateway');
+    },
     protocol: 'openai_chat',
     base_url: 'https://api.openai.com/v1',
     model_id: 'gpt-4.1',
@@ -465,13 +516,18 @@ export function PlansPage({
           ) {
             const name =
               next.profile?.display_name || next.profile?.masked_phone || 'TokenRhythm';
-            onToast(`已成功关联账户「${name}」，托管密钥已自动下发，正在拉取全量模型...`);
+            onToast(
+              L(
+                `已成功关联账户「${name}」，托管密钥已自动下发，正在拉取全量模型...`,
+                `Linked account "${name}". The hosted key is ready and models are being fetched...`,
+              ),
+            );
             applyPreset('tokenrhythm');
             setAddStep('configure');
             setAddOpen(true);
             void fetchModelsWithCredentials('https://tokenrhythm.studio/v1', '');
           } else if (next.error && next.status !== 'authorizing' && next.status !== 'verifying') {
-            onToast(`TokenRhythm 授权未完成：${next.error}`);
+            onToast(L(`TokenRhythm 授权未完成：${next.error}`, `TokenRhythm authorization incomplete: ${next.error}`));
           }
         })
         .catch(() => {});
@@ -677,13 +733,18 @@ export function PlansPage({
         } else {
           await openExternalUrl(view.authorize_url);
         }
-        onToast('已在系统浏览器打开 TokenRhythm OAuth 授权页，完成授权后将自动关联账户并拉取模型');
+        onToast(
+          L(
+            '已在系统浏览器打开 TokenRhythm OAuth 授权页，完成授权后将自动关联账户并拉取模型',
+            'Opened the TokenRhythm OAuth page in your browser. Once authorized, the account is linked and models are fetched automatically',
+          ),
+        );
       } else {
         popup?.close();
       }
     } catch (e) {
       popup?.close();
-      onToast(`发起一键登录失败：${(e as Error).message}`);
+      onToast(L(`发起一键登录失败：${(e as Error).message}`, `Failed to start one-click sign-in: ${(e as Error).message}`));
     } finally {
       setTrBusy(false);
     }
@@ -695,7 +756,7 @@ export function PlansPage({
       prevTrStatusRef.current = view.status;
       setTrAccount(view);
     } catch (e) {
-      onToast(`取消授权失败：${(e as Error).message}`);
+      onToast(L(`取消授权失败：${(e as Error).message}`, `Failed to cancel authorization: ${(e as Error).message}`));
     }
   };
 
@@ -705,9 +766,9 @@ export function PlansPage({
       const view = await api.refreshTokenRhythmAccount();
       prevTrStatusRef.current = view.status;
       setTrAccount(view);
-      onToast('已刷新 TokenRhythm 账户状态与钱包余额');
+      onToast(L('已刷新 TokenRhythm 账户状态与钱包余额', 'Refreshed TokenRhythm account status and wallet balance'));
     } catch (e) {
-      onToast(`刷新账户失败：${(e as Error).message}`);
+      onToast(L(`刷新账户失败：${(e as Error).message}`, `Failed to refresh account: ${(e as Error).message}`));
     } finally {
       setTrBusy(false);
     }
@@ -719,9 +780,9 @@ export function PlansPage({
       const view = await api.logoutTokenRhythmAccount();
       prevTrStatusRef.current = view.status;
       setTrAccount(view);
-      onToast('已断开 TokenRhythm 关联账户');
+      onToast(L('已断开 TokenRhythm 关联账户', 'Disconnected the TokenRhythm account'));
     } catch (e) {
-      onToast(`退出失败：${(e as Error).message}`);
+      onToast(L(`退出失败：${(e as Error).message}`, `Sign-out failed: ${(e as Error).message}`));
     } finally {
       setTrBusy(false);
     }
@@ -731,13 +792,23 @@ export function PlansPage({
     try {
       const text = (await navigator.clipboard.readText()).trim();
       if (!text) {
-        onToast('剪贴板为空，请先在 TokenRhythm 控制台复制 API Key');
+        onToast(
+          L(
+            '剪贴板为空，请先在 TokenRhythm 控制台复制 API Key',
+            'Clipboard is empty — copy your API key from the TokenRhythm console first',
+          ),
+        );
         return;
       }
       setForm((prev) => ({ ...prev, api_key: text }));
       await fetchModelsWithCredentials(form.base_url, text);
     } catch {
-      onToast('浏览器未授予剪贴板读取权限，请直接在 API Key 输入框按 Ctrl+V 粘贴');
+      onToast(
+        L(
+          '浏览器未授予剪贴板读取权限，请直接在 API Key 输入框按 Ctrl+V 粘贴',
+          'Clipboard access was denied — paste your key into the API Key field with Ctrl+V',
+        ),
+      );
       apiKeyInputRef.current?.focus();
     }
   };
@@ -761,14 +832,19 @@ export function PlansPage({
 
   const fetchModelsWithCredentials = async (baseUrl: string, apiKey: string) => {
     if (!baseUrl.trim()) {
-      onToast('请先填写 Base URL');
+      onToast(L('请先填写 Base URL', 'Please enter a Base URL first'));
       return;
     }
     setFetchingModels(true);
     try {
       const res = await api.discoverProviderModels(baseUrl, apiKey);
       if (res.models.length === 0) {
-        onToast('上游端点返回的模型列表为空，请手动输入模型 ID');
+        onToast(
+          L(
+            '上游端点返回的模型列表为空，请手动输入模型 ID',
+            'The endpoint returned an empty model list — enter a model ID manually',
+          ),
+        );
       } else {
         setExtraModels((prev) => Array.from(new Set([...prev, ...res.models])));
         if (res.model_capabilities) {
@@ -777,12 +853,18 @@ export function PlansPage({
         const capCount = res.model_capabilities ? Object.keys(res.model_capabilities).length : 0;
         onToast(
           capCount > 0
-            ? `成功拉取到 ${res.models.length} 个模型（已自动同步 ${capCount} 个模型的思考能力元数据）`
-            : `成功从端点拉取到 ${res.models.length} 个可用模型，可直接勾选`,
+            ? L(
+                `成功拉取到 ${res.models.length} 个模型（已自动同步 ${capCount} 个模型的思考能力元数据）`,
+                `Fetched ${res.models.length} models (thinking-capability metadata synced for ${capCount} of them)`,
+              )
+            : L(
+                `成功从端点拉取到 ${res.models.length} 个可用模型，可直接勾选`,
+                `Fetched ${res.models.length} available models from the endpoint — tick the ones to add`,
+              ),
         );
       }
     } catch (e) {
-      onToast(`拉取模型列表失败：${(e as Error).message}`);
+      onToast(L(`拉取模型列表失败：${(e as Error).message}`, `Failed to fetch model list: ${(e as Error).message}`));
     } finally {
       setFetchingModels(false);
     }
@@ -837,7 +919,7 @@ export function PlansPage({
 
     // Batch multi-model mode (1 API Key -> N checked models)
     if (selectedModels.length === 0) {
-      onToast('请至少勾选 1 个要入池的模型');
+      onToast(L('请至少勾选 1 个要入池的模型', 'Tick at least one model to add to the pool'));
       return;
     }
 
@@ -974,14 +1056,19 @@ export function PlansPage({
       }));
       const efforts = res.thinking_caps?.supported_efforts;
       if (efforts && efforts.length > 0) {
-        onToast(`探测完成：支持 reasoning_effort (${efforts.join(' / ')})`);
+        onToast(L(`探测完成：支持 reasoning_effort (${efforts.join(' / ')})`, `Probe complete: reasoning_effort supported (${efforts.join(' / ')})`));
       } else if (res.thinking_caps?.supports_effort === false) {
-        onToast('实测完成：该模型不支持 reasoning_effort 分档，已自动避开');
+        onToast(
+          L(
+            '实测完成：该模型不支持 reasoning_effort 分档，已自动避开',
+            'Probe complete: this model does not support reasoning_effort tiers and will be skipped automatically',
+          ),
+        );
       } else {
-        onToast('探测未获得明确响应，请检查连通性后重试');
+        onToast(L('探测未获得明确响应，请检查连通性后重试', 'The probe got no clear response — check connectivity and try again'));
       }
     } catch (e) {
-      onToast(`探测失败：${(e as Error).message}`);
+      onToast(L(`探测失败：${(e as Error).message}`, `Probe failed: ${(e as Error).message}`));
     } finally {
       setProbingId(null);
     }
@@ -1096,15 +1183,19 @@ export function PlansPage({
       <div className="rounded-xl border border-[var(--border)] surface-subtle px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 flex-wrap min-w-0 text-[var(--muted-foreground)]">
           <span>
-            共 <strong className="text-[var(--foreground)] font-mono">{enabledCount}</strong> 个已启用模型 · 按{' '}
-            <span className="font-mono text-[var(--foreground)]">#1 → #2 → #3</span> 顺位排布并同步至 Agent 下拉列表
+            {L('共 ', '')}
+            <strong className="text-[var(--foreground)] font-mono">{enabledCount}</strong>
+            {L(' 个已启用模型 · 按 ', ' enabled models · ordered ')}
+            <span className="font-mono text-[var(--foreground)]">#1 → #2 → #3</span>
+            {L(' 顺位排布并同步至 Agent 下拉列表', ' and synced to the Agent model dropdown')}
           </span>
           {config.active_mode === 'smart' && (
             <button
               onClick={onNavigateStudio}
               className="chip-smart px-2 py-0.5 rounded-full font-medium hover:underline cursor-pointer"
             >
-              智能语义路由运行中{config.shadow_mode ? '（影子）' : ''} →
+              {L('智能语义路由运行中', 'Smart semantic routing active')}
+              {config.shadow_mode ? L('（影子）', ' (shadow)') : ''} →
             </button>
           )}
           {trAccount?.status === 'signed_in' && trAccount.profile && (
@@ -1115,7 +1206,7 @@ export function PlansPage({
                 setAddStep('pick');
               }}
               className="chip-success px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1 hover:opacity-90 cursor-pointer"
-              title="已通过 OAuth 关联 TokenRhythm 账户"
+              title={L('已通过 OAuth 关联 TokenRhythm 账户', 'TokenRhythm account linked via OAuth')}
             >
               <UserCheck className="w-3 h-3" />
               <span>
@@ -1132,10 +1223,13 @@ export function PlansPage({
         </div>
 
         <label
-          title="开启：遇到 429 限流或 5xx 时按顺位自动切下一个健康模型；关闭：严格只走首选/指定模型，绝不跨模型漂移"
+          title={L(
+            '开启：遇到 429 限流或 5xx 时按顺位自动切下一个健康模型；关闭：严格只走首选/指定模型，绝不跨模型漂移',
+            'On: on 429 rate limits or 5xx errors, automatically fall through to the next healthy model in priority order; Off: strictly use the preferred/pinned model with no cross-model drift',
+          )}
           className="inline-flex items-center gap-2 font-medium text-[var(--foreground)] cursor-pointer shrink-0"
         >
-          <span>429 故障自动顺延</span>
+          <span>{L('429 故障自动顺延', '429 auto-failover')}</span>
           <button
             type="button"
             onClick={handleToggleFailover}
@@ -1151,10 +1245,13 @@ export function PlansPage({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold text-[13px] text-[var(--foreground)]">
-                选择模型供应商 / 聚合站
+                {L('选择模型供应商 / 聚合站', 'Choose a provider / gateway')}
               </h2>
               <p className="text-[var(--muted-foreground)] mt-0.5">
-                选择一个接入源，只需填 1 次 Key 即可勾选多个模型共同入池
+                {L(
+                  '选择一个接入源，只需填 1 次 Key 即可勾选多个模型共同入池',
+                  'Pick one source: enter an API key once, then tick as many models as you like for the pool',
+                )}
               </p>
             </div>
             <button
@@ -1162,7 +1259,7 @@ export function PlansPage({
               onClick={closeForm}
               className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
             >
-              关闭
+              {L('关闭', 'Close')}
             </button>
           </div>
 
@@ -1189,21 +1286,21 @@ export function PlansPage({
                         TR
                       </span>
                       <span className="text-[15px] font-semibold tracking-tight text-[var(--foreground)]">
-                        TokenRhythm 基元律动
+                        {L('TokenRhythm 基元律动', 'TokenRhythm')}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
                         <Sparkles className="w-3 h-3" />
-                        <span>项目官方赞助 · 限时免费</span>
+                        <span>{L('项目官方赞助 · 限时免费', 'Official project sponsor · free for a limited time')}</span>
                       </span>
                       {trSignedIn && (
                         <span className="chip-success px-2 py-0.5 rounded-full font-medium text-[11px] inline-flex items-center gap-1">
                           <UserCheck className="w-3 h-3" />
-                          <span>已关联账户</span>
+                          <span>{L('已关联账户', 'Account linked')}</span>
                         </span>
                       )}
                       {trPooledCount > 0 && (
                         <span className="chip-neutral px-2 py-0.5 rounded-full font-mono text-[11px]">
-                          已在池 {trPooledCount} 个模型
+                          {L(`已在池 ${trPooledCount} 个模型`, `${trPooledCount} in pool`)}
                         </span>
                       )}
                     </div>
@@ -1211,7 +1308,7 @@ export function PlansPage({
                     {trSignedIn && trAccount.profile ? (
                       <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--foreground)]/90 pt-0.5">
                         <span className="font-medium">
-                          {trAccount.profile.display_name || 'TokenRhythm 用户'}
+                          {trAccount.profile.display_name || L('TokenRhythm 用户', 'TokenRhythm user')}
                           {trAccount.profile.masked_phone && (
                             <span className="text-[var(--muted-foreground)] font-mono ml-1.5">
                               ({trAccount.profile.masked_phone})
@@ -1221,7 +1318,7 @@ export function PlansPage({
                         {trAccount.wallet && (
                           <span className="inline-flex items-center gap-1 font-mono text-[var(--success)] font-semibold">
                             <Wallet className="w-3.5 h-3.5" />
-                            可用余额{' '}
+                            {L('可用余额', 'Balance')}{' '}
                             {trAccount.wallet.currency === 'CNY'
                               ? '¥'
                               : `${trAccount.wallet.currency} `}
@@ -1230,13 +1327,18 @@ export function PlansPage({
                         )}
                         {trAccount.key_masked && (
                           <span className="text-[11px] font-mono text-[var(--muted-foreground)]">
-                            托管密钥 {trAccount.key_masked}
+                            {L('托管密钥', 'Hosted key')} {trAccount.key_masked}
                           </span>
                         )}
                       </div>
                     ) : (
                       <p className="text-[var(--foreground)]/85 leading-relaxed">
-                        本开源项目由 <strong>TokenRhythm</strong> 赞助支持。点击右侧一键 OAuth 登录关联账户，自动下发托管密钥并拉取 DeepSeek V4、Qwen 3.8、GLM 5.3、Kimi、MiniMax 全系模型，无需手动复制 API Key。
+                        {L('本开源项目由 ', 'This open-source project is sponsored by ')}
+                        <strong>TokenRhythm</strong>
+                        {L(
+                          ' 赞助支持。点击右侧一键 OAuth 登录关联账户，自动下发托管密钥并拉取 DeepSeek V4、Qwen 3.8、GLM 5.3、Kimi、MiniMax 全系模型，无需手动复制 API Key。',
+                          '. Use one-click OAuth on the right to link your account: a hosted key is issued automatically and the full DeepSeek V4, Qwen 3.8, GLM 5.3, Kimi and MiniMax line-ups are fetched — no manual API key copying.',
+                        )}
                       </p>
                     )}
 
@@ -1254,7 +1356,7 @@ export function PlansPage({
                           className="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>勾选 TokenRhythm 模型入池 →</span>
+                          <span>{L('勾选 TokenRhythm 模型入池 →', 'Pick TokenRhythm models →')}</span>
                         </button>
                         <div className="flex items-center gap-1.5 justify-end flex-wrap">
                           <button
@@ -1264,7 +1366,7 @@ export function PlansPage({
                             className="h-7 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 hover:bg-[var(--secondary)] text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <RefreshCw className={`w-3 h-3 ${trBusy ? 'animate-spin' : ''}`} />
-                            <span>刷新余额</span>
+                            <span>{L('刷新余额', 'Refresh balance')}</span>
                           </button>
                           {trAccount.profile?.links?.recharge && (
                             <button
@@ -1272,7 +1374,7 @@ export function PlansPage({
                               onClick={() => void openExternalUrl(trAccount.profile!.links!.recharge!)}
                               className="h-7 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 hover:bg-[var(--secondary)] text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <span>充值</span>
+                              <span>{L('充值', 'Top up')}</span>
                               <ExternalLink className="w-3 h-3 opacity-70" />
                             </button>
                           )}
@@ -1283,7 +1385,7 @@ export function PlansPage({
                             className="h-7 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--danger)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             <LogOut className="w-3 h-3" />
-                            <span>断开</span>
+                            <span>{L('断开', 'Disconnect')}</span>
                           </button>
                         </div>
                       </>
@@ -1293,8 +1395,8 @@ export function PlansPage({
                           <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--primary)]" />
                           <span>
                             {trAccount.status === 'verifying'
-                              ? '正在获取托管密钥...'
-                              : '等待浏览器完成授权...'}
+                              ? L('正在获取托管密钥...', 'Fetching hosted key...')
+                              : L('等待浏览器完成授权...', 'Waiting for browser authorization...')}
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5 justify-end">
@@ -1304,7 +1406,7 @@ export function PlansPage({
                               onClick={() => void openExternalUrl(trAccount.authorize_url!)}
                               className="h-7 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] inline-flex items-center gap-1 cursor-pointer"
                             >
-                              <span>重新打开授权页</span>
+                              <span>{L('重新打开授权页', 'Reopen authorization page')}</span>
                               <ExternalLink className="w-3 h-3" />
                             </button>
                           )}
@@ -1313,7 +1415,7 @@ export function PlansPage({
                             onClick={handleTokenRhythmCancel}
                             className="h-7 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] cursor-pointer"
                           >
-                            取消
+                            {L('取消', 'Cancel')}
                           </button>
                         </div>
                       </>
@@ -1326,7 +1428,9 @@ export function PlansPage({
                           className="h-9 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer whitespace-nowrap disabled:opacity-50"
                         >
                           <Sparkles className="w-3.5 h-3.5" />
-                          <span>{trBusy ? '拉起授权中...' : '一键登录关联 TokenRhythm'}</span>
+                          <span>
+                            {trBusy ? L('拉起授权中...', 'Starting sign-in...') : L('一键登录关联 TokenRhythm', 'Sign in to TokenRhythm')}
+                          </span>
                           <ExternalLink className="w-3 h-3 opacity-80" />
                         </button>
                         <div className="flex items-center gap-1.5 justify-end">
@@ -1335,7 +1439,7 @@ export function PlansPage({
                             onClick={() => void openExternalUrl(TOKENRHYTHM_REGISTER_URL)}
                             className="h-7 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 hover:bg-[var(--secondary)] text-[var(--foreground)] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                           >
-                            <span>新用户注册</span>
+                            <span>{L('新用户注册', 'Create account')}</span>
                             <ExternalLink className="w-3 h-3 opacity-70" />
                           </button>
                           <button
@@ -1343,7 +1447,7 @@ export function PlansPage({
                             onClick={() => selectProviderFromPicker('tokenrhythm')}
                             className="h-7 px-2.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium cursor-pointer whitespace-nowrap"
                           >
-                            手动填 Key →
+                            {L('手动填 Key →', 'Enter key manually →')}
                           </button>
                         </div>
                       </>
@@ -1358,14 +1462,14 @@ export function PlansPage({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-[11px] font-medium text-[var(--muted-foreground)]">
-                其他聚合站与官方厂商
+                {L('其他聚合站与官方厂商', 'Other gateways & official vendors')}
               </div>
               <div className="relative w-full sm:w-56">
                 <Search className="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   value={providerQuery}
                   onChange={(e) => setProviderQuery(e.target.value)}
-                  placeholder="搜索供应商..."
+                  placeholder={L('搜索供应商...', 'Search providers...')}
                   className="w-full h-7 pl-8 pr-2.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs"
                 />
               </div>
@@ -1415,7 +1519,7 @@ export function PlansPage({
                       </span>
                       {count > 0 && (
                         <span className="text-[10px] font-mono text-[var(--success)]">
-                          已在池 {count}
+                          {L(`已在池 ${count}`, `${count} in pool`)}
                         </span>
                       )}
                     </div>
@@ -1442,19 +1546,22 @@ export function PlansPage({
                   className="h-7 px-2 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>重选供应商</span>
+                  <span>{L('重选供应商', 'Change provider')}</span>
                 </button>
               )}
               <span className="font-semibold text-[13px]">
                 {formMode === 'single-edit' && editingPlan
-                  ? `编辑单模型 · ${editingPlan.name}`
+                  ? L(`编辑单模型 · ${editingPlan.name}`, `Edit model · ${editingPlan.name}`)
                   : managingEndpointGroup
-                    ? `同源模型管理 · ${form.vendor || form.name}`
-                    : `配置 ${form.name || form.vendor || '供应商'}（填 1 次 Key 勾选多模型）`}
+                    ? L(`同源模型管理 · ${form.vendor || form.name}`, `Manage endpoint models · ${form.vendor || form.name}`)
+                    : L(
+                        `配置 ${form.name || form.vendor || '供应商'}（填 1 次 Key 勾选多模型）`,
+                        `Configure ${form.name || form.vendor || 'provider'} (one key, many models)`,
+                      )}
               </span>
               {formMode === 'batch' && sameEndpointPlans.length > 0 && (
                 <span className="chip-success px-2 py-0.5 rounded-full">
-                  当前端点已在池 {sameEndpointPlans.length} 个模型
+                  {L(`当前端点已在池 ${sameEndpointPlans.length} 个模型`, `${sameEndpointPlans.length} models already in pool on this endpoint`)}
                 </span>
               )}
             </div>
@@ -1463,7 +1570,7 @@ export function PlansPage({
               onClick={closeForm}
               className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer"
             >
-              关闭
+              {L('关闭', 'Close')}
             </button>
           </div>
 
@@ -1474,7 +1581,7 @@ export function PlansPage({
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1 font-semibold text-[var(--foreground)]">
                     <Sparkles className="w-3.5 h-3.5 text-[var(--primary)]" />
-                    TokenRhythm 极速接入
+                    {L('TokenRhythm 极速接入', 'TokenRhythm quick connect')}
                   </span>
                   <div className="inline-flex p-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)]">
                     <button
@@ -1497,20 +1604,20 @@ export function PlansPage({
                           : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                       }`}
                     >
-                      Anthropic 兼容
+                      {L('Anthropic 兼容', 'Anthropic compatible')}
                     </button>
                   </div>
                   {trAccount?.status === 'signed_in' && trAccount.key_ready ? (
                     <span className="chip-success px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1">
                       <UserCheck className="w-3 h-3" />
                       <span>
-                        已关联 {trAccount.profile?.display_name || trAccount.profile?.masked_phone} ·
-                        托管密钥 {trAccount.key_masked} 自动生效
+                        {L('已关联', 'Linked')} {trAccount.profile?.display_name || trAccount.profile?.masked_phone} ·{' '}
+                        {L(`托管密钥 ${trAccount.key_masked} 自动生效`, `hosted key ${trAccount.key_masked} applied automatically`)}
                       </span>
                     </span>
                   ) : (
                     <span className="text-[11px] text-[var(--muted-foreground)]">
-                      推荐一键 OAuth 登录自动下发密钥，也可手动粘贴 API Key
+                      {L('推荐一键 OAuth 登录自动下发密钥，也可手动粘贴 API Key', 'One-click OAuth issues a key automatically; you can also paste an API key')}
                     </span>
                   )}
                 </div>
@@ -1524,7 +1631,7 @@ export function PlansPage({
                       className="h-7 px-2.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 inline-flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
                     >
                       <Sparkles className="w-3 h-3" />
-                      <span>一键 OAuth 登录</span>
+                      <span>{L('一键 OAuth 登录', 'One-click OAuth sign-in')}</span>
                     </button>
                   )}
                   <button
@@ -1542,7 +1649,7 @@ export function PlansPage({
                     className="h-7 px-2.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] inline-flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
                   >
                     <ClipboardPaste className="w-3 h-3" />
-                    <span>粘贴 Key 并拉取</span>
+                    <span>{L('粘贴 Key 并拉取', 'Paste key & fetch')}</span>
                   </button>
                 </div>
               </div>
@@ -1552,7 +1659,7 @@ export function PlansPage({
           {formMode === 'batch' && (presetKey === 'micu' || presetKey === 'micu-openai') && (
             <div className="rounded-xl border border-[var(--border)] surface-subtle px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-[var(--foreground)]">MicuAPI 协议切换</span>
+                <span className="font-semibold text-[var(--foreground)]">{L('MicuAPI 协议切换', 'MicuAPI protocol')}</span>
                 <div className="inline-flex p-0.5 rounded-lg border border-[var(--border)] bg-[var(--card)]">
                   <button
                     type="button"
@@ -1578,7 +1685,7 @@ export function PlansPage({
                   </button>
                 </div>
                 <span className="text-[11px] text-[var(--muted-foreground)]">
-                  兼容 Claude、GPT 与 Gemini，支持拉取模型列表
+                  {L('兼容 Claude、GPT 与 Gemini，支持拉取模型列表', 'Works with Claude, GPT and Gemini; model list discovery supported')}
                 </span>
               </div>
 
@@ -1589,7 +1696,7 @@ export function PlansPage({
                   className="h-7 px-2.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] inline-flex items-center gap-1 font-medium cursor-pointer"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  <span>打开 MicuAPI</span>
+                  <span>{L('打开 MicuAPI', 'Open MicuAPI')}</span>
                 </button>
                 <button
                   type="button"
@@ -1598,7 +1705,7 @@ export function PlansPage({
                   className="h-7 px-2.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] inline-flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
                 >
                   <ClipboardPaste className="w-3 h-3" />
-                  <span>粘贴 Key 并拉取</span>
+                  <span>{L('粘贴 Key 并拉取', 'Paste key & fetch')}</span>
                 </button>
               </div>
             </div>
@@ -1608,18 +1715,18 @@ export function PlansPage({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <label className="sm:col-span-3 space-y-1">
               <span className="text-[var(--muted-foreground)]">
-                {formMode === 'batch' ? '名称前缀' : '显示名称'}
+                {formMode === 'batch' ? L('名称前缀', 'Name prefix') : L('显示名称', 'Display name')}
               </span>
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="如 TokenRhythm"
+                placeholder={L('如 TokenRhythm', 'e.g. TokenRhythm')}
                 className="w-full h-8 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5"
               />
             </label>
             <label className="sm:col-span-2 space-y-1">
-              <span className="text-[var(--muted-foreground)]">厂商标识</span>
+              <span className="text-[var(--muted-foreground)]">{L('厂商标识', 'Vendor')}</span>
               <input
                 value={form.vendor}
                 onChange={(e) => setForm({ ...form, vendor: e.target.value })}
@@ -1627,7 +1734,7 @@ export function PlansPage({
               />
             </label>
             <label className="sm:col-span-3 space-y-1">
-              <span className="text-[var(--muted-foreground)]">上游协议</span>
+              <span className="text-[var(--muted-foreground)]">{L('上游协议', 'Upstream protocol')}</span>
               <select
                 value={form.protocol}
                 onChange={(e) => setForm({ ...form, protocol: e.target.value as ProtocolKind })}
@@ -1639,19 +1746,19 @@ export function PlansPage({
               </select>
             </label>
             <label className="sm:col-span-2 space-y-1">
-              <span className="text-[var(--muted-foreground)]">计费类型</span>
+              <span className="text-[var(--muted-foreground)]">{L('计费类型', 'Billing type')}</span>
               <select
                 value={form.kind}
                 onChange={(e) => setForm({ ...form, kind: e.target.value as PlanKind })}
                 className="w-full h-8 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5"
               >
-                <option value="pay_as_you_go">按量 / 聚合 API</option>
+                <option value="pay_as_you_go">{L('按量 / 聚合 API', 'Pay-as-you-go API')}</option>
                 <option value="token_plan">Token Plan</option>
-                <option value="local">本地模型</option>
+                <option value="local">{L('本地模型', 'Local model')}</option>
               </select>
             </label>
             <label className="sm:col-span-2 space-y-1">
-              <span className="text-[var(--muted-foreground)]">Cache TTL (秒)</span>
+              <span className="text-[var(--muted-foreground)]">{L('Cache TTL (秒)', 'Cache TTL (s)')}</span>
               <input
                 type="number"
                 step="60"
@@ -1665,7 +1772,7 @@ export function PlansPage({
             </label>
 
             <label className="sm:col-span-6 space-y-1">
-              <span className="text-[var(--muted-foreground)]">Base URL（同源共享）</span>
+              <span className="text-[var(--muted-foreground)]">{L('Base URL（同源共享）', 'Base URL (shared by endpoint)')}</span>
               <input
                 required
                 value={form.base_url}
@@ -1675,7 +1782,7 @@ export function PlansPage({
             </label>
             <label className="sm:col-span-6 space-y-1">
               <span className="text-[var(--muted-foreground)] flex items-center justify-between">
-                <span>API Key / Token（只需填 1 次，勾选模型全部复用）</span>
+                <span>{L('API Key / Token（只需填 1 次，勾选模型全部复用）', 'API Key / Token (enter once, reused by every ticked model)')}</span>
               </span>
               <input
                 ref={apiKeyInputRef}
@@ -1684,8 +1791,11 @@ export function PlansPage({
                   (presetKey === 'tokenrhythm' || presetKey === 'tokenrhythm-anthropic') &&
                   trAccount?.status === 'signed_in' &&
                   trAccount.key_ready
-                    ? `已自动使用关联账户托管密钥 (${trAccount.key_masked || 'sk_••••'})，留空即可`
-                    : 'sk-...（留空则沿用同端点已保存的 Key）'
+                    ? L(
+                        `已自动使用关联账户托管密钥 (${trAccount.key_masked || 'sk_••••'})，留空即可`,
+                        `Using the hosted key of the linked account (${trAccount.key_masked || 'sk_••••'}) — leave blank`,
+                      )
+                    : L('sk-...（留空则沿用同端点已保存的 Key）', 'sk-... (leave blank to reuse the key saved for this endpoint)')
                 }
                 value={form.api_key}
                 onChange={(e) => setForm({ ...form, api_key: e.target.value })}
@@ -1700,10 +1810,10 @@ export function PlansPage({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-[var(--foreground)]">
-                    勾选要入池的模型
+                    {L('勾选要入池的模型', 'Tick models to add to the pool')}
                   </span>
                   <span className="chip-smart px-2 py-0.5 rounded-full font-mono">
-                    已选 {selectedModels.length} 个
+                    {L(`已选 ${selectedModels.length} 个`, `${selectedModels.length} selected`)}
                   </span>
                 </div>
 
@@ -1715,7 +1825,7 @@ export function PlansPage({
                     className="h-7 px-2.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] inline-flex items-center gap-1 font-medium cursor-pointer disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3 h-3 ${fetchingModels ? 'animate-spin' : ''}`} />
-                    <span>{fetchingModels ? '拉取中...' : '从端点拉取模型列表'}</span>
+                    <span>{fetchingModels ? L('拉取中...', 'Fetching...') : L('从端点拉取模型列表', 'Fetch model list from endpoint')}</span>
                   </button>
                   <button
                     type="button"
@@ -1726,14 +1836,14 @@ export function PlansPage({
                     }
                     className="h-7 px-2 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer"
                   >
-                    全选
+                    {L('全选', 'Select all')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedModels([])}
                     className="h-7 px-2 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] cursor-pointer"
                   >
-                    清空
+                    {L('清空', 'Clear')}
                   </button>
                 </div>
               </div>
@@ -1745,7 +1855,7 @@ export function PlansPage({
                   <input
                     value={modelFilter}
                     onChange={(e) => setModelFilter(e.target.value)}
-                    placeholder="过滤模型列表..."
+                    placeholder={L('过滤模型列表...', 'Filter models...')}
                     className="w-full h-7 pl-8 pr-2.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs"
                   />
                 </div>
@@ -1759,7 +1869,10 @@ export function PlansPage({
                         handleAddCustomModels();
                       }
                     }}
-                    placeholder="手动追加模型 ID（可逗号分隔多个，回车直接勾选）"
+                    placeholder={L(
+                      '手动追加模型 ID（可逗号分隔多个，回车直接勾选）',
+                      'Add model IDs manually (comma-separated; Enter to tick)',
+                    )}
                     className="flex-1 h-7 px-2.5 font-mono rounded-md bg-[var(--background)] border border-[var(--border)] text-xs"
                   />
                   <button
@@ -1768,7 +1881,7 @@ export function PlansPage({
                     className="h-7 px-2.5 rounded-md border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] inline-flex items-center gap-1 shrink-0 cursor-pointer"
                   >
                     <Plus className="w-3 h-3" />
-                    <span>追加</span>
+                    <span>{L('追加', 'Add')}</span>
                   </button>
                 </div>
               </div>
@@ -1804,7 +1917,7 @@ export function PlansPage({
                       </span>
                       <span className="flex items-center gap-1 shrink-0 font-mono text-[11px] text-[var(--muted-foreground)]">
                         {alreadyInPool && (
-                          <span className="chip-neutral px-1 py-0.2 rounded">在池</span>
+                          <span className="chip-neutral px-1 py-0.2 rounded">{L('在池', 'In pool')}</span>
                         )}
                         <span>W{estWeight.toFixed(2)}</span>
                       </span>
@@ -1825,7 +1938,7 @@ export function PlansPage({
                 />
               </label>
               <label className="sm:col-span-4 space-y-1">
-                <span className="text-[var(--muted-foreground)]">稀缺度权重 (0.05~2.0)</span>
+                <span className="text-[var(--muted-foreground)]">{L('稀缺度权重 (0.05~2.0)', 'Scarcity weight (0.05–2.0)')}</span>
                 <input
                   type="number"
                   step="0.05"
@@ -1841,9 +1954,9 @@ export function PlansPage({
               <div className="sm:col-span-12 rounded-xl border border-[var(--border)] surface-subtle p-3 space-y-2">
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
                   <div className="sm:col-span-5 min-w-0">
-                    <div className="font-medium text-[var(--foreground)]">思考与强度策略</div>
+                    <div className="font-medium text-[var(--foreground)]">{L('思考与强度策略', 'Thinking & effort policy')}</div>
                     <div className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-                      默认三层联动：接口元数据 → 400 自动降级自学习 → 厂商规则
+                      {L('默认三层联动：接口元数据 → 400 自动降级自学习 → 厂商规则', 'Default 3-layer chain: API metadata → 400 auto-downgrade learning → vendor rules')}
                     </div>
                   </div>
                   <div className="sm:col-span-7">
@@ -1857,14 +1970,14 @@ export function PlansPage({
                       }
                       className="w-full h-8 bg-[var(--background)] border border-[var(--border)] rounded-lg px-2.5 text-xs"
                     >
-                      <option value="auto">自动推断（推荐 · 元数据 + 400 自学习 + 规则）</option>
+                      <option value="auto">{L('自动推断（推荐 · 元数据 + 400 自学习 + 规则）', 'Auto-infer (recommended · metadata + 400 learning + rules)')}</option>
                       <option value="effort_passthrough">
-                        强制透传思考强度（透传 reasoning_effort）
+                        {L('强制透传思考强度（透传 reasoning_effort）', 'Force passthrough of thinking effort (forward reasoning_effort)')}
                       </option>
                       <option value="toggle_only">
-                        仅开/关思考（发送 thinking 开关，不发强度档位）
+                        {L('仅开/关思考（发送 thinking 开关，不发强度档位）', 'Toggle thinking only (send the thinking switch, no effort tier)')}
                       </option>
-                      <option value="off">关闭思考参数（不向该模型发送任何思考/强度字段）</option>
+                      <option value="off">{L('关闭思考参数（不向该模型发送任何思考/强度字段）', 'Disable thinking params (send no thinking/effort fields to this model)')}</option>
                     </select>
                   </div>
                 </div>
@@ -1875,37 +1988,42 @@ export function PlansPage({
                     {form.thinking_caps?.supports_reasoning !== undefined &&
                       form.thinking_caps?.supports_reasoning !== null && (
                         <span className="chip-neutral px-1.5 py-0.5 rounded-full font-mono">
-                          接口元数据:{' '}
-                          {form.thinking_caps.supports_reasoning ? '支持思考' : '不支持思考'}
+                          {L('接口元数据:', 'API metadata:')}{' '}
+                          {form.thinking_caps.supports_reasoning ? L('支持思考', 'thinking supported') : L('不支持思考', 'thinking unsupported')}
                         </span>
                       )}
                     {form.thinking_caps?.supported_efforts &&
                       form.thinking_caps.supported_efforts.length > 0 && (
                         <span className="chip-smart px-1.5 py-0.5 rounded-full font-mono">
-                          支持档位: {form.thinking_caps.supported_efforts.join('/')}
+                          {L('支持档位:', 'Supported tiers:')} {form.thinking_caps.supported_efforts.join('/')}
                         </span>
                       )}
                     {form.thinking_caps?.supports_effort === false &&
                       !form.thinking_caps?.learned_no_effort && (
                         <span className="chip-neutral px-1.5 py-0.5 rounded-full">
-                          实测: 不支持 Effort 分档
+                          {L('实测: 不支持 Effort 分档', 'Probed: no effort tiers')}
                         </span>
                       )}
                     {form.thinking_caps?.learned_no_effort && (
                       <span className="chip-warning px-1.5 py-0.5 rounded-full">
-                        已自学习/实测: 上游拒收 effort
+                        {L('已自学习/实测: 上游拒收 effort', 'Learned/probed: upstream rejects effort')}
                       </span>
                     )}
                     {form.thinking_caps?.learned_no_thinking_param && (
                       <span className="chip-warning px-1.5 py-0.5 rounded-full">
-                        已自学习: 上游拒收 thinking 参数
+                        {L('已自学习: 上游拒收 thinking 参数', 'Learned: upstream rejects the thinking param')}
                       </span>
                     )}
                     {form.thinking_caps?.supports_reasoning === undefined &&
                       form.thinking_caps?.supports_effort === undefined &&
                       !form.thinking_caps?.learned_no_effort &&
                       !form.thinking_caps?.learned_no_thinking_param && (
-                        <span>尚未探测思考档位（接入后自动探测，或点击右侧立即实测）</span>
+                        <span>
+                          {L(
+                            '尚未探测思考档位（接入后自动探测，或点击右侧立即实测）',
+                            'Thinking tiers not probed yet (probed automatically after adding, or probe now on the right)',
+                          )}
+                        </span>
                       )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -1916,7 +2034,7 @@ export function PlansPage({
                         onClick={() => handleProbeCaps(editingPlan.id)}
                         className="text-[11px] text-[var(--primary)] hover:underline cursor-pointer disabled:opacity-50"
                       >
-                        {probingId === editingPlan.id ? '探测中...' : '立即探测思考档位'}
+                        {probingId === editingPlan.id ? L('探测中...', 'Probing...') : L('立即探测思考档位', 'Probe thinking tiers now')}
                       </button>
                     )}
                     {(form.thinking_caps?.learned_no_effort ||
@@ -1937,7 +2055,7 @@ export function PlansPage({
                         }
                         className="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:underline cursor-pointer"
                       >
-                        重置探测记录
+                        {L('重置探测记录', 'Reset probe record')}
                       </button>
                     )}
                   </div>
@@ -1957,7 +2075,7 @@ export function PlansPage({
                     onChange={(e) => setAutoAssignTiers(e.target.checked)}
                     className="accent-[var(--primary)]"
                   />
-                  <span>自动按模型轻重填充空白 C0–C3 语义路由档位</span>
+                  <span>{L('自动按模型轻重填充空白 C0–C3 语义路由档位', 'Auto-fill empty C0–C3 semantic routing tiers by model size')}</span>
                 </label>
               )}
               {(formMode === 'batch' || sameEndpointPlans.length > 1) && (
@@ -1968,7 +2086,7 @@ export function PlansPage({
                     onChange={(e) => setSyncEndpointKey(e.target.checked)}
                     className="accent-[var(--primary)]"
                   />
-                  <span>同步更新同端点所有模型的 API Key</span>
+                  <span>{L('同步更新同端点所有模型的 API Key', 'Also update the API key for every model on this endpoint')}</span>
                 </label>
               )}
             </div>
@@ -1979,7 +2097,7 @@ export function PlansPage({
                 onClick={closeForm}
                 className="h-8 px-3 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] cursor-pointer"
               >
-                取消
+                {L('取消', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -1987,12 +2105,15 @@ export function PlansPage({
                 className="h-8 px-4 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 disabled:opacity-50 cursor-pointer"
               >
                 {saving
-                  ? '保存中...'
+                  ? L('保存中...', 'Saving...')
                   : formMode === 'single-edit'
-                    ? '保存修改'
+                    ? L('保存修改', 'Save changes')
                     : managingEndpointGroup
-                      ? `保存同源模型 (${selectedModels.length} 个)`
-                      : `一键入池 (${selectedModels.length} 个模型)`}
+                      ? L(`保存同源模型 (${selectedModels.length} 个)`, `Save endpoint models (${selectedModels.length})`)
+                      : L(
+                          `一键入池 (${selectedModels.length} 个模型)`,
+                          `Add to pool (${selectedModels.length} model${selectedModels.length === 1 ? '' : 's'})`,
+                        )}
               </button>
             </div>
           </div>
@@ -2004,13 +2125,13 @@ export function PlansPage({
         <div className="space-y-2 text-xs">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-[var(--foreground)]">已启用供应商</span>
+              <span className="font-semibold text-[var(--foreground)]">{L('已启用供应商', 'Enabled providers')}</span>
               <span className="chip-neutral px-2 py-0.5 rounded-full font-mono text-[11px]">
-                {activeProviders.length} 个端点
+                {L(`${activeProviders.length} 个端点`, `${activeProviders.length} endpoints`)}
               </span>
             </div>
             <span className="text-[11px] text-[var(--muted-foreground)]">
-              按接入端点汇总 · 点「管理模型」批量增删同源模型
+              {L('按接入端点汇总 · 点「管理模型」批量增删同源模型', 'Grouped by endpoint · use “Manage models” to add or remove models on the same endpoint')}
             </span>
           </div>
 
@@ -2069,7 +2190,9 @@ export function PlansPage({
                                 : 'bg-[var(--success)]'
                             }`}
                           />
-                          {prov.coolingCount > 0 ? `${prov.coolingCount} 冷却` : '正常'}
+                          {prov.coolingCount > 0
+                            ? L(`${prov.coolingCount} 冷却`, `${prov.coolingCount} cooling`)
+                            : L('正常', 'Healthy')}
                         </span>
                         {prov.bestLatencyMs !== null && (
                           <span className="text-[var(--muted-foreground)]">
@@ -2104,7 +2227,7 @@ export function PlansPage({
                             type="button"
                             onClick={handleTokenRhythmRefresh}
                             disabled={trBusy}
-                            title="刷新账户与余额"
+                            title={L('刷新账户与余额', 'Refresh account & balance')}
                             className="h-5 px-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center cursor-pointer disabled:opacity-50"
                           >
                             <RefreshCw className={`w-2.5 h-2.5 ${trBusy ? 'animate-spin' : ''}`} />
@@ -2115,7 +2238,7 @@ export function PlansPage({
                               onClick={() => void openExternalUrl(trAccount.profile!.links!.recharge!)}
                               className="h-5 px-1.5 rounded border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[var(--foreground)] inline-flex items-center gap-0.5 cursor-pointer"
                             >
-                              <span>充值</span>
+                              <span>{L('充值', 'Top up')}</span>
                               <ExternalLink className="w-2.5 h-2.5 opacity-70" />
                             </button>
                           )}
@@ -2128,7 +2251,7 @@ export function PlansPage({
                   <div className="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1 flex-wrap min-w-0">
                       <span className="text-[11px] font-mono text-[var(--muted-foreground)] shrink-0 mr-0.5">
-                        {prov.enabledModels.length}/{prov.totalCount} 模型
+                        {L(`${prov.enabledModels.length}/${prov.totalCount} 模型`, `${prov.enabledModels.length}/${prov.totalCount} models`)}
                       </span>
                       {prov.enabledModels.slice(0, 2).map((m) => (
                         <span
@@ -2154,7 +2277,7 @@ export function PlansPage({
                           disabled={trBusy}
                           className="h-6 px-2 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 text-[11px] font-medium cursor-pointer disabled:opacity-50"
                         >
-                          关联账户
+                          {L('关联账户', 'Link account')}
                         </button>
                       )}
                       <button
@@ -2169,7 +2292,7 @@ export function PlansPage({
                         }}
                         className="h-6 px-2 rounded-md border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[11px] font-medium cursor-pointer"
                       >
-                        {prov.anchorPlan ? '管理模型' : '勾选模型'}
+                        {prov.anchorPlan ? L('管理模型', 'Manage models') : L('勾选模型', 'Pick models')}
                       </button>
                     </div>
                   </div>
@@ -2183,18 +2306,21 @@ export function PlansPage({
       {/* Horizontal ProviderCard List */}
       {plans.length === 0 ? (
         <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--card)] p-8 text-center space-y-2">
-          <div className="text-sm font-medium">模型池为空</div>
+          <div className="text-sm font-medium">{L('模型池为空', 'Model pool is empty')}</div>
           <div className="text-xs text-[var(--muted-foreground)]">
-            点击右上角「添加凭证 / 聚合站」，只需填写 1 次 TokenRhythm 或其他聚合站 API Key，即可一键勾选多个模型共同入池。
+            {L(
+              '点击右上角「添加凭证 / 聚合站」，只需填写 1 次 TokenRhythm 或其他聚合站 API Key，即可一键勾选多个模型共同入池。',
+              'Click “Add credential / gateway” in the top right, enter a TokenRhythm or other gateway API key once, and tick as many models as you like to add them to the pool.',
+            )}
           </div>
         </div>
       ) : (
         <div className="space-y-2">
           {activeProviders.length > 0 && (
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[var(--foreground)]">模型优先级列表</span>
+              <span className="font-semibold text-[var(--foreground)]">{L('模型优先级列表', 'Model priority list')}</span>
               <span className="text-[11px] text-[var(--muted-foreground)]">
-                支持拖拽或点击置顶调整 #1 → #2 → #3 顺位
+                {L('支持拖拽或点击置顶调整 #1 → #2 → #3 顺位', 'Drag or pin to reorder #1 → #2 → #3')}
               </span>
             </div>
           )}
@@ -2250,7 +2376,7 @@ export function PlansPage({
                   {/* Always-visible Priority Rail */}
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span
-                      title="按住拖拽排序"
+                      title={L('按住拖拽排序', 'Drag to reorder')}
                       className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-grab active:cursor-grabbing"
                     >
                       <GripVertical className="w-3.5 h-3.5" />
@@ -2265,10 +2391,10 @@ export function PlansPage({
                       }`}
                       title={
                         failoverRank === 1
-                          ? '第 1 顺位（首选主力）'
+                          ? L('第 1 顺位（首选主力）', 'Rank #1 (primary)')
                           : failoverRank !== null
-                            ? `第 ${failoverRank} 顺位`
-                            : '已停用，未同步至 Agent'
+                            ? L(`第 ${failoverRank} 顺位`, `Rank #${failoverRank}`)
+                            : L('已停用，未同步至 Agent', 'Disabled, not synced to Agents')
                       }
                     >
                       {failoverRank !== null ? `#${failoverRank}` : '—'}
@@ -2277,7 +2403,7 @@ export function PlansPage({
                       <button
                         onClick={() => handleMove(idx, -1)}
                         disabled={idx === 0 || reordering}
-                        title="上移优先级"
+                        title={L('上移优先级', 'Move up')}
                         className="p-0.5 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-25 cursor-pointer"
                       >
                         <ArrowUp className="w-3 h-3" />
@@ -2285,7 +2411,7 @@ export function PlansPage({
                       <button
                         onClick={() => handleMove(idx, 1)}
                         disabled={idx === plans.length - 1 || reordering}
-                        title="下移优先级"
+                        title={L('下移优先级', 'Move down')}
                         className="p-0.5 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-25 cursor-pointer"
                       >
                         <ArrowDown className="w-3 h-3" />
@@ -2304,15 +2430,17 @@ export function PlansPage({
                       <span className="text-[13px] font-semibold truncate">{p.name}</span>
                       {failoverRank === 1 ? (
                         <span className="chip-failover text-xs px-1.5 py-0.5 rounded-full font-semibold">
-                          首选主力
+                          {L('首选主力', 'Primary')}
                         </span>
                       ) : failoverRank !== null ? (
                         <span className="chip-neutral text-xs px-1.5 py-0.5 rounded-full font-mono">
-                          {failoverOnError ? `第 ${failoverRank} 顺位兜底` : `顺位 #${failoverRank}`}
+                          {failoverOnError
+                            ? L(`第 ${failoverRank} 顺位兜底`, `Fallback #${failoverRank}`)
+                            : L(`顺位 #${failoverRank}`, `Rank #${failoverRank}`)}
                         </span>
                       ) : (
                         <span className="chip-neutral text-xs px-1.5 py-0.5 rounded-full">
-                          未启用
+                          {L('未启用', 'Disabled')}
                         </span>
                       )}
                       {tiers.map((t) => (
@@ -2325,29 +2453,32 @@ export function PlansPage({
                       ))}
                       {isCooling ? (
                         <span className="chip-warning text-xs px-1.5 py-0.5 rounded-full">
-                          429 冷却 {coolLeft}s
+                          {L(`429 冷却 ${coolLeft}s`, `429 cooling ${coolLeft}s`)}
                         </span>
                       ) : p.enabled ? (
-                        <span className="chip-success text-xs px-1.5 py-0.5 rounded-full">正常</span>
+                        <span className="chip-success text-xs px-1.5 py-0.5 rounded-full">{L('正常', 'Healthy')}</span>
                       ) : (
-                        <span className="chip-neutral text-xs px-1.5 py-0.5 rounded-full">已停用</span>
+                        <span className="chip-neutral text-xs px-1.5 py-0.5 rounded-full">{L('已停用', 'Disabled')}</span>
                       )}
                       {p.thinking_policy && p.thinking_policy !== 'auto' ? (
                         <span
-                          title="手动覆盖了该模型的思考与强度参数策略"
+                          title={L('手动覆盖了该模型的思考与强度参数策略', 'Thinking & effort policy manually overridden for this model')}
                           className="chip-smart text-[11px] px-1.5 py-0.5 rounded-full"
                         >
                           {p.thinking_policy === 'effort_passthrough'
-                            ? '透传 effort'
+                            ? L('透传 effort', 'Passthrough effort')
                             : p.thinking_policy === 'toggle_only'
-                              ? '仅开关思考'
-                              : '禁用思考参数'}
+                              ? L('仅开关思考', 'Toggle only')
+                              : L('禁用思考参数', 'Thinking params off')}
                         </span>
                       ) : p.thinking_caps?.supports_effort === true &&
                         p.thinking_caps?.supported_efforts &&
                         p.thinking_caps.supported_efforts.length > 0 ? (
                         <span
-                          title={`该模型支持 reasoning_effort 档位：${p.thinking_caps.supported_efforts.join(' / ')}`}
+                          title={L(
+                            `该模型支持 reasoning_effort 档位：${p.thinking_caps.supported_efforts.join(' / ')}`,
+                            `This model supports reasoning_effort tiers: ${p.thinking_caps.supported_efforts.join(' / ')}`,
+                          )}
                           className="chip-smart text-[11px] px-1.5 py-0.5 rounded-full font-mono"
                         >
                           Effort: {p.thinking_caps.supported_efforts.join('/')}
@@ -2356,10 +2487,13 @@ export function PlansPage({
                         p.thinking_caps?.learned_no_thinking_param ||
                         p.thinking_caps?.supports_effort === false ? (
                         <span
-                          title="实测或 400 自学习确认该模型不支持 reasoning_effort 分档，网关已自动避开"
+                          title={L(
+                            '实测或 400 自学习确认该模型不支持 reasoning_effort 分档，网关已自动避开',
+                            'Probing or 400 learning confirmed this model has no reasoning_effort tiers; the gateway skips it automatically',
+                          )}
                           className="chip-neutral text-[11px] px-1.5 py-0.5 rounded-full"
                         >
-                          无 Effort 分档
+                          {L('无 Effort 分档', 'No effort tiers')}
                         </span>
                       ) : null}
                     </div>
@@ -2376,7 +2510,11 @@ export function PlansPage({
                   <div className="hidden sm:flex flex-col items-end gap-1 w-[124px] shrink-0">
                     <div className="w-full flex items-center justify-between text-xs text-[var(--muted-foreground)] font-mono">
                       <span>
-                        {p.kind === 'token_plan' ? 'Token Plan' : p.kind === 'local' ? '本地' : '按量'}
+                        {p.kind === 'token_plan'
+                          ? 'Token Plan'
+                          : p.kind === 'local'
+                            ? L('本地', 'Local')
+                            : L('按量', 'Metered')}
                       </span>
                       <span>W {p.weight.toFixed(2)}</span>
                     </div>
@@ -2396,25 +2534,28 @@ export function PlansPage({
                       <button
                         onClick={() => handleMoveToTop(idx)}
                         disabled={reordering}
-                        title="设为第 1 顺位首选主力"
+                        title={L('设为第 1 顺位首选主力', 'Pin as rank #1 primary')}
                         className="hover-reveal h-7 px-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <ArrowUpToLine className="w-3 h-3" />
-                        <span className="hidden lg:inline">置顶</span>
+                        <span className="hidden lg:inline">{L('置顶', 'Pin')}</span>
                       </button>
                     )}
                     <button
                       onClick={() => openManageGroup(p)}
-                      title={`管理 ${p.vendor} 同端点多模型 / 统一更新 Key（当前共 ${epCount} 个）`}
+                      title={L(
+                        `管理 ${p.vendor} 同端点多模型 / 统一更新 Key（当前共 ${epCount} 个）`,
+                        `Manage models on the ${p.vendor} endpoint / update the key for all (${epCount} now)`,
+                      )}
                       className="hover-reveal h-7 px-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Layers className="w-3 h-3" />
-                      <span className="hidden md:inline">同源模型</span>
+                      <span className="hidden md:inline">{L('同源模型', 'Endpoint models')}</span>
                     </button>
                     <button
                       onClick={() => handleTest(p.id)}
                       disabled={testingId === p.id}
-                      title="测试连通性与延迟"
+                      title={L('测试连通性与延迟', 'Test connectivity & latency')}
                       className="h-7 px-2 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs font-mono text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Zap className="w-3 h-3" />
@@ -2423,19 +2564,19 @@ export function PlansPage({
                           ? '...'
                           : p.last_latency_ms
                             ? `${p.last_latency_ms}ms`
-                            : '测速'}
+                            : L('测速', 'Test')}
                       </span>
                     </button>
                     <button
                       onClick={() => openSingleEdit(p)}
-                      title="单独编辑此模型参数"
+                      title={L('单独编辑此模型参数', 'Edit this model')}
                       className="hover-reveal h-7 w-7 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] inline-flex items-center justify-center cursor-pointer"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => onDeletePlan(p.id)}
-                      title="删除"
+                      title={L('删除', 'Delete')}
                       className="hover-reveal h-7 w-7 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--danger)] inline-flex items-center justify-center cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -2444,7 +2585,7 @@ export function PlansPage({
                       onClick={() => handleToggleEnabled(p)}
                       className="ios-switch"
                       data-checked={String(p.enabled)}
-                      title="启用 / 停用（同步影响 Agent 模型列表）"
+                      title={L('启用 / 停用（同步影响 Agent 模型列表）', 'Enable / disable (also updates Agent model lists)')}
                     />
                   </div>
                 </div>
@@ -2464,12 +2605,12 @@ export function PlansPage({
                     </div>
                     <span>
                       {!failoverOnError
-                        ? '已关闭 429 自动顺延（仅作列表展示顺序，不跨模型漂移）'
+                        ? L('已关闭 429 自动顺延（仅作列表展示顺序，不跨模型漂移）', '429 auto-failover is off (this order is display-only; no cross-model drift)')
                         : failoverRank !== null && nextRank !== null
-                          ? `429 限流 / 5xx 失败时自动顺延至 #${nextRank}`
+                          ? L(`429 限流 / 5xx 失败时自动顺延至 #${nextRank}`, `Falls through to #${nextRank} on 429 / 5xx`)
                           : nextRank === null
-                            ? '下方已停用，自动跳过'
-                            : `跳过停用项，顺延至 #${nextRank}`}
+                            ? L('下方已停用，自动跳过', 'Next entry is disabled and skipped')
+                            : L(`跳过停用项，顺延至 #${nextRank}`, `Skips disabled entries, falls through to #${nextRank}`)}
                     </span>
                   </div>
                 )}

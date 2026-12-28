@@ -11,6 +11,7 @@ import type {
   TokenRhythmAccountView,
   XrayLog,
 } from './types';
+import { L } from './i18n';
 
 export const IS_TAURI =
   typeof window !== 'undefined' &&
@@ -52,7 +53,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     }
   }
   if (!resp) {
-    throw lastErr instanceof Error ? lastErr : new Error('无法连接本地网关 127.0.0.1:3425');
+    throw lastErr instanceof Error ? lastErr : new Error(L('无法连接本地网关 127.0.0.1:3425', 'Cannot reach the local gateway at 127.0.0.1:3425'));
   }
   const text = await resp.text();
   let data: unknown = null;

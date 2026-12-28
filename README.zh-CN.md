@@ -44,6 +44,8 @@ RhythmRouter 是一个跑在本机的单一入口（默认 `http://127.0.0.1:342
 
 ![演示 — 路由试跑台与 X-Ray](docs/images/demo.gif)
 
+> 界面支持中文 / English 双语，可在「设置 → 界面语言」即时切换；英文版 README 与落地页使用英文界面截图（`docs/images/en/`）与英文演示 GIF（`docs/images/demo.en.gif`）。
+
 <table>
 <tr>
 <td width="50%"><img src="docs/images/plans.png" alt="统一模型池" /><br/><sub><b>统一模型池</b> — 按端点聚合、优先级、权重与故障顺延</sub></td>
@@ -261,7 +263,7 @@ Antigravity 对自定义网关模型有 32 条上限。RhythmRouter 会把每个
 ## 路线图
 
 - [ ] macOS / Linux 构建（网关 + 桌面壳 + ONNX 运行时资产）
-- [ ] 控制台英文界面 / i18n
+- [x] 控制台英文界面 / i18n（中 / 英双语，首次启动跟随系统语言，可在「设置 → 界面语言」即时切换）
 - [ ] 代码签名与 Tauri 自动更新
 - [ ] 更多 Agent 适配器（欢迎告诉我们你在用哪个）
 - [ ] 文档站与公开对比基准
