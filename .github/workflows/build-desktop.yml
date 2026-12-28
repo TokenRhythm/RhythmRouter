@@ -152,10 +152,15 @@ jobs:
 
       - name: Generate SHA256SUMS.txt
         run: |
+          # Artifacts keep their bundle-relative layout (nsis/…, dmg/…, appimage/…),
+          # so search recursively and hash each file by its base name.
           cd dist
-          find . -maxdepth 1 -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) \
-            | sed 's|^\./||' | sort | xargs -r sha256sum > ../SHA256SUMS.txt
+          find . -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' \) \
+            | sort | while IFS= read -r f; do
+                (cd "$(dirname "$f")" && sha256sum "$(basename "$f")")
+              done > ../SHA256SUMS.txt
           cat ../SHA256SUMS.txt
+          test -s ../SHA256SUMS.txt
 
       - name: Upload SHA256SUMS.txt to release
         env:
