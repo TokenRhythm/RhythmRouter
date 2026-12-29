@@ -9,207 +9,281 @@
 <meta property="og:description" content="One local gateway for all your coding agents. Multi-plan pooling, per-query semantic routing, cache-aware scheduling." />
 <meta property="og:image" content="https://tokenrhythm.github.io/RhythmRouter/images/hero.png" />
 <meta property="og:type" content="website" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1012'/%3E%3Cpath d='M6 18 L11 18 L13 11 L17 23 L20 15 L22 18 L26 18' stroke='%2360a5fa' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #0f1012;
-    --bg-soft: #141518;
-    --card: #18191d;
-    --card-border: #24262c;
-    --border: #2a2c34;
-    --fg: #f4f4f5;
-    --muted: #9ca3af;
-    --blue: #60a5fa;
+    --bg: #0a0a0f;
+    --card: #12121a;
+    --card-deep: #0d0d14;
+    --hover: #1a1a26;
+    --border: #2a2a3a;
+    --border-soft: #1f1f2c;
+    --fg: #f0f0f5;
+    --fg-2: #9a9ab0;
+    --fg-3: #6a6a80;
+    --violet: #8b5cf6;
+    --violet-l: #a78bfa;
+    --violet-d: #7c3aed;
     --teal: #2dd4bf;
-    --purple: #a78bfa;
+    --blue: #60a5fa;
     --amber: #fbbf24;
-    --radius: 14px;
-    --max: 1120px;
+    --radius: 16px;
+    --max: 1080px;
+    --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
   body {
     margin: 0;
-    background:
-      radial-gradient(900px 500px at 50% -140px, rgba(96,165,250,.14), transparent 70%),
-      radial-gradient(700px 420px at 85% 120px, rgba(167,139,250,.08), transparent 70%),
-      var(--bg);
+    background: var(--bg);
     color: var(--fg);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     line-height: 1.6;
+    overflow-x: hidden;
   }
-  a { color: var(--blue); text-decoration: none; }
+  a { color: var(--violet-l); text-decoration: none; }
   a:hover { text-decoration: underline; }
-  code, pre {
-    font-family: "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
-    font-size: .875em;
-  }
+  code, pre { font-family: var(--font-mono); font-size: .875em; }
   pre {
-    background: #101114;
+    background: var(--card-deep);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     padding: 18px 20px;
     overflow-x: auto;
-    line-height: 1.55;
+    line-height: 1.6;
     color: #d7dbe2;
+    margin: 0;
   }
   code { background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; }
   pre code { background: none; padding: 0; }
 
+  /* background layers */
+  #starfield { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .nebula {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(900px 520px at 50% -140px, rgba(139,92,246,.22), transparent 70%),
+      radial-gradient(700px 420px at 92% 12%, rgba(45,212,191,.07), transparent 70%),
+      radial-gradient(900px 500px at 4% 70%, rgba(96,165,250,.06), transparent 70%);
+  }
+  .page { position: relative; z-index: 1; }
+
   .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
 
-  /* nav */
-  nav {
-    position: sticky; top: 0; z-index: 50;
-    backdrop-filter: blur(14px);
-    background: rgba(15,16,18,.72);
-    border-bottom: 1px solid rgba(42,44,52,.7);
+  /* header */
+  .site-header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(10,10,15,.86);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
   }
-  .nav-inner { display: flex; align-items: center; gap: 28px; height: 60px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--fg); font-size: 17px; letter-spacing: -.01em; }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-display); font-weight: 700; font-size: 19px; color: var(--fg); letter-spacing: -.01em; }
   .brand:hover { text-decoration: none; }
-  .brand svg { display: block; }
-  .nav-links { display: flex; gap: 22px; margin-left: auto; align-items: center; }
-  .nav-links a { color: var(--muted); font-size: 14px; }
+  .brand svg { display: block; width: 28px; height: 28px; }
+  .brand .accent { color: var(--violet-l); }
+  .nav-links { display: flex; gap: 30px; align-items: center; }
+  .nav-links a { color: var(--fg-2); font-size: 14px; transition: color .15s; }
   .nav-links a:hover { color: var(--fg); text-decoration: none; }
-  .nav-cta {
+  .nav-actions { display: flex; gap: 10px; align-items: center; }
+  .btn-outline {
     display: inline-flex; align-items: center; gap: 7px;
-    background: var(--fg); color: #111215 !important;
-    border-radius: 9px; padding: 8px 16px; font-size: 14px; font-weight: 600;
+    border: 1px solid var(--violet); color: var(--violet-l);
+    border-radius: 10px; padding: 8px 16px; font-size: 14px; font-weight: 600;
+    transition: background .15s;
   }
-  .nav-cta:hover { background: #d9dadd; text-decoration: none; }
+  .btn-outline:hover { background: rgba(139,92,246,.12); text-decoration: none; }
+  .btn-solid {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--violet); color: #fff;
+    border-radius: 10px; padding: 8px 16px; font-size: 14px; font-weight: 600;
+    transition: background .15s;
+  }
+  .btn-solid:hover { background: var(--violet-d); text-decoration: none; }
 
   /* hero */
-  header.hero { padding: 84px 0 26px; text-align: center; }
-  .kicker {
+  .hero { padding: 152px 0 26px; text-align: center; }
+  .badge {
     display: inline-flex; align-items: center; gap: 8px;
-    border: 1px solid var(--border); background: rgba(96,165,250,.07);
-    color: #bcd4fb; border-radius: 999px; padding: 5px 14px; font-size: 13px;
-    margin-bottom: 22px;
+    border: 1px solid var(--border); background: rgba(255,255,255,.02);
+    color: var(--fg-2); border-radius: 999px; padding: 6px 14px; font-size: 13px;
   }
-  .kicker .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); }
+  .hero-logo { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 30px 0 18px; }
+  .hero-logo svg { width: 64px; height: 64px; filter: drop-shadow(0 10px 30px rgba(139,92,246,.35)); }
+  .hero-word {
+    font-family: var(--font-display); font-weight: 700; font-size: clamp(38px, 5.4vw, 58px);
+    letter-spacing: -.03em; line-height: 1;
+  }
+  .hero-word .accent {
+    background: linear-gradient(92deg, var(--violet-l), var(--teal));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
   h1 {
-    font-size: clamp(38px, 6vw, 64px);
-    line-height: 1.06;
-    letter-spacing: -.035em;
-    margin: 0 auto 20px;
-    max-width: 900px;
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5vw, 54px);
+    line-height: 1.08;
+    letter-spacing: -.03em;
+    margin: 0 auto 18px;
+    max-width: 880px;
     font-weight: 800;
   }
-  h1 .grad {
-    background: linear-gradient(92deg, var(--blue), var(--teal) 55%, var(--purple));
+  h1 .grad, h2 .grad {
+    background: linear-gradient(92deg, var(--blue), var(--teal) 55%, var(--violet-l));
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .sub {
-    max-width: 720px; margin: 0 auto 32px;
-    color: var(--muted); font-size: clamp(16px, 2vw, 19px);
+    max-width: 680px; margin: 0 auto 30px;
+    color: var(--fg-2); font-size: clamp(15.5px, 1.8vw, 18px); line-height: 1.65;
   }
-  .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
   .btn {
     display: inline-flex; align-items: center; gap: 9px;
-    border-radius: 11px; padding: 13px 24px;
-    font-size: 15.5px; font-weight: 600; border: 1px solid transparent;
-    transition: transform .12s ease, background .12s ease;
+    border-radius: 12px; padding: 13px 24px;
+    font-size: 15px; font-weight: 600; border: 1px solid transparent;
+    transition: transform .12s ease, background .12s ease, filter .12s ease;
   }
   .btn:hover { text-decoration: none; transform: translateY(-1px); }
-  .btn-primary { background: var(--fg); color: #111215; }
-  .btn-primary:hover { background: #e0e1e4; }
-  .btn-ghost { background: rgba(255,255,255,.04); color: var(--fg); border-color: var(--border); }
-  .btn-ghost:hover { background: rgba(255,255,255,.08); }
-  .meta-line { color: #6b7280; font-size: 13.5px; }
+  .btn-primary { background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: #fff; box-shadow: 0 10px 34px -10px rgba(139,92,246,.65); }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-ghost { background: rgba(255,255,255,.03); color: var(--fg); border-color: var(--border); }
+  .btn-ghost:hover { background: rgba(255,255,255,.07); }
+  .meta-line { color: var(--fg-3); font-size: 13.5px; }
   .meta-line code { font-size: 12.5px; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 880px; margin: 54px auto 0; }
+  .stat .num { font-family: var(--font-display); font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; color: var(--fg); }
+  .stat:first-child .num { background: linear-gradient(92deg, var(--violet-l), var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat .lbl { color: var(--fg-3); font-size: 13px; margin-top: 4px; }
+
+  /* sections */
+  section { padding: 100px 0 0; }
+  .sec-head { max-width: 760px; margin: 0 auto 44px; text-align: center; }
+  .sec-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.35);
+    color: var(--violet-l); border-radius: 999px; padding: 5px 14px;
+    font-size: 12.5px; font-weight: 600; letter-spacing: .02em; margin-bottom: 16px;
+  }
+  .sec-tag .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--violet-l); }
+  h2 { font-family: var(--font-display); font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -.025em; line-height: 1.15; margin: 0 0 14px; font-weight: 800; }
+  .sec-head p { color: var(--fg-2); margin: 0; font-size: 16.5px; }
+
+  /* updates */
+  #updates { padding-top: 70px; }
+  .updates-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .updates-head .sec-tag { margin-bottom: 0; }
+  .see-all { color: var(--fg-3); font-size: 13.5px; }
+  .see-all:hover { color: var(--fg); text-decoration: none; }
+  .news-list { display: grid; gap: 14px; }
+  .news {
+    display: flex; gap: 28px; justify-content: space-between; align-items: center;
+    border: 1px solid rgba(139,92,246,.28);
+    border-left: 3px solid var(--violet);
+    border-radius: 16px;
+    background: linear-gradient(90deg, rgba(139,92,246,.09), rgba(18,18,26,.7) 45%);
+    padding: 20px 24px; color: inherit;
+    transition: border-color .15s, background .15s;
+  }
+  .news:hover { text-decoration: none; border-color: rgba(139,92,246,.6); border-left-color: var(--violet-l); }
+  .news-title { font-weight: 700; font-size: 15.5px; color: var(--fg); }
+  .news-title .date { color: var(--fg-3); font-family: var(--font-mono); font-size: 12.5px; font-weight: 400; margin-left: 10px; white-space: nowrap; }
+  .news p { margin: 6px 0 0; color: var(--fg-2); font-size: 14px; line-height: 1.6; }
+  .news .more { color: var(--violet-l); font-weight: 600; font-size: 13.5px; white-space: nowrap; flex: none; }
+
+  /* feature groups */
+  .group {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 22px; padding: 30px 32px 32px; margin-bottom: 18px;
+  }
+  .group-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .group-ico {
+    width: 42px; height: 42px; border-radius: 12px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.3); color: var(--violet-l);
+  }
+  .group-ico.teal { background: rgba(45,212,191,.12); border-color: rgba(45,212,191,.3); color: var(--teal); }
+  .group-ico svg { width: 21px; height: 21px; }
+  .group-head h3 { margin: 0; font-family: var(--font-display); font-size: 21px; letter-spacing: -.01em; color: var(--fg); }
+  .group-head p { margin: 2px 0 0; color: var(--fg-3); font-size: 13.5px; }
+  .group-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .mini { background: var(--card-deep); border: 1px solid var(--border-soft); border-radius: 14px; padding: 20px; }
+  .mini h4 { margin: 0 0 8px; font-size: 15.5px; font-family: var(--font-display); letter-spacing: -.005em; color: var(--fg); }
+  .mini p { margin: 0; color: var(--fg-2); font-size: 13.5px; line-height: 1.62; }
 
   /* screenshot frame */
   .shot-frame {
-    margin: 44px auto 0; max-width: 1040px;
+    margin: 0 auto; max-width: 1000px;
     border: 1px solid var(--border);
     border-radius: 18px;
     background: var(--card);
     overflow: hidden;
     box-shadow: 0 40px 120px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.02) inset;
   }
-  .shot-bar { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--bg-soft); }
+  .shot-bar { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border); background: var(--card-deep); }
   .shot-bar .dot { width: 11px; height: 11px; border-radius: 50%; }
   .shot-bar .addr {
     margin-left: 14px; flex: 1; max-width: 340px;
-    background: #0c0d0f; border: 1px solid var(--border); border-radius: 7px;
-    color: #6b7280; font-size: 12px; padding: 3px 12px;
+    background: #0a0a0f; border: 1px solid var(--border); border-radius: 7px;
+    color: var(--fg-3); font-size: 12px; padding: 3px 12px;
   }
   .shot-frame img { display: block; width: 100%; height: auto; }
 
-  /* sections */
-  section { padding: 84px 0 10px; }
-  .sec-head { max-width: 720px; margin-bottom: 40px; }
-  .sec-tag { color: var(--blue); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 10px; }
-  h2 { font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -.025em; line-height: 1.15; margin: 0 0 14px; font-weight: 750; }
-  .sec-head p { color: var(--muted); margin: 0; font-size: 16.5px; }
-
-  .grid { display: grid; gap: 16px; }
-  .grid-3 { grid-template-columns: repeat(3, 1fr); }
-  .grid-2 { grid-template-columns: repeat(2, 1fr); }
-  .card {
-    background: linear-gradient(180deg, rgba(255,255,255,.025), transparent 55%), var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: var(--radius);
-    padding: 24px;
-  }
-  .card h3 { margin: 14px 0 8px; font-size: 17px; letter-spacing: -.01em; }
-  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
-  .ico {
-    width: 40px; height: 40px; border-radius: 11px;
-    display: flex; align-items: center; justify-content: center;
-    border: 1px solid var(--border);
-  }
-  .ico svg { width: 20px; height: 20px; }
-  .ico.b { background: rgba(96,165,250,.1); color: var(--blue); }
-  .ico.t { background: rgba(45,212,191,.1); color: var(--teal); }
-  .ico.p { background: rgba(167,139,250,.1); color: var(--purple); }
-  .ico.a { background: rgba(251,191,36,.1); color: var(--amber); }
-
   /* tiers */
-  .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 34px; }
+  .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
   .tier {
-    border: 1px solid var(--card-border); border-radius: var(--radius);
+    border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--card); padding: 20px; position: relative; overflow: hidden;
   }
   .tier::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; }
   .tier.c0::before { background: var(--teal); }
   .tier.c1::before { background: var(--blue); }
-  .tier.c2::before { background: var(--purple); }
+  .tier.c2::before { background: var(--violet-l); }
   .tier.c3::before { background: var(--amber); }
-  .tier .lvl { font-weight: 800; font-size: 22px; letter-spacing: -.02em; }
-  .tier .who { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
-  .tier p { color: #a1a7b3; font-size: 13.5px; margin: 10px 0 0; }
+  .tier .lvl { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -.02em; }
+  .tier .who { color: var(--fg-3); font-size: 13.5px; margin-top: 2px; }
+  .tier p { color: var(--fg-2); font-size: 13.5px; margin: 10px 0 0; }
 
-  /* two screenshots */
   .shots2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
-  .shot-card { border: 1px solid var(--card-border); border-radius: var(--radius); overflow: hidden; background: var(--card); }
+  .shot-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--card); margin: 0; }
   .shot-card img { display: block; width: 100%; }
-  .shot-card figcaption { padding: 14px 18px 16px; color: var(--muted); font-size: 13.5px; border-top: 1px solid var(--border); }
+  .shot-card figcaption { padding: 14px 18px 16px; color: var(--fg-2); font-size: 13.5px; border-top: 1px solid var(--border); }
   .shot-card figcaption b { color: var(--fg); display: block; font-size: 14.5px; margin-bottom: 2px; }
 
   /* agents */
-  .agents { display: flex; flex-wrap: wrap; gap: 10px; }
-  .pill {
-    border: 1px solid var(--border); background: var(--card);
-    border-radius: 999px; padding: 8px 16px; font-size: 14px; color: #d1d5db;
-    display: inline-flex; align-items: center; gap: 8px;
+  .agents-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .agent {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
   }
-  .pill .d { width: 6px; height: 6px; border-radius: 50%; background: var(--teal); }
-  .pill .id { color: #6b7280; font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
+  .agent .mono {
+    width: 36px; height: 36px; border-radius: 10px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display); font-weight: 700; font-size: 14px;
+    background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(45,212,191,.16));
+    border: 1px solid var(--border); color: var(--fg);
+  }
+  .agent b { display: block; font-size: 14.5px; line-height: 1.25; color: var(--fg); }
+  .agent .id { font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-3); }
 
   /* compare table */
-  .table-wrap { overflow-x: auto; border: 1px solid var(--card-border); border-radius: var(--radius); background: var(--card); }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
-  th, td { padding: 13px 18px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
-  thead th { background: var(--bg-soft); font-size: 13px; color: #c6cad1; font-weight: 650; white-space: nowrap; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 18px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 780px; }
+  th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  thead th { background: var(--card-deep); font-size: 13px; color: var(--fg-2); font-weight: 600; white-space: nowrap; }
   tbody tr:last-child td { border-bottom: none; }
-  td:first-child { color: var(--muted); white-space: nowrap; }
-  td.us, th.us { background: rgba(96,165,250,.06); }
-  th.us { color: var(--blue); }
-  td.us { color: var(--fg); font-weight: 550; }
-  .tiny { color: #6b7280; font-size: 12.5px; margin-top: 12px; }
+  td:first-child { color: var(--fg-3); white-space: nowrap; }
+  th.us { color: var(--violet-l); }
+  td.us { background: rgba(139,92,246,.06); color: var(--fg); font-weight: 550; }
+  td.us::before { content: "✓"; color: var(--teal); margin-right: 8px; font-weight: 700; }
+  .tiny { color: var(--fg-3); font-size: 12.5px; margin-top: 12px; }
 
   /* quickstart */
   .dual { display: grid; grid-template-columns: 1.05fr .95fr; gap: 26px; align-items: center; }
@@ -219,8 +293,8 @@
     content: counter(step);
     position: absolute; left: 0; top: 1px;
     width: 28px; height: 28px; border-radius: 50%;
-    background: rgba(96,165,250,.12); border: 1px solid rgba(96,165,250,.35);
-    color: var(--blue); font-size: 13px; font-weight: 700;
+    background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.4);
+    color: var(--violet-l); font-size: 13px; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
   }
   .steps li b { color: var(--fg); }
@@ -228,7 +302,7 @@
 
   /* faq */
   details {
-    border: 1px solid var(--card-border); border-radius: var(--radius);
+    border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--card); padding: 0; margin-bottom: 10px;
   }
   summary {
@@ -236,64 +310,125 @@
     list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
   summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; color: var(--muted); font-size: 19px; font-weight: 400; flex: none; }
+  summary::after { content: "+"; color: var(--fg-3); font-size: 19px; font-weight: 400; flex: none; }
   details[open] summary::after { content: "–"; }
-  details .body { padding: 0 22px 18px; color: var(--muted); font-size: 14.5px; }
+  details .body { padding: 0 22px 18px; color: var(--fg-2); font-size: 14.5px; }
   details .body p { margin: 0; }
 
+  /* bottom CTA */
+  .cta-panel {
+    position: relative; overflow: hidden; text-align: center;
+    border: 1px solid rgba(139,92,246,.4); border-radius: 26px;
+    padding: 60px 32px 54px; margin-top: 100px;
+    background:
+      radial-gradient(620px 300px at 50% 0, rgba(139,92,246,.22), transparent 70%),
+      var(--card);
+  }
+  .cta-panel h2 { max-width: 720px; margin: 0 auto 12px; }
+  .cta-panel .sub { margin-bottom: 26px; }
+
   /* footer */
-  footer { border-top: 1px solid var(--border); margin-top: 96px; padding: 44px 0 56px; color: var(--muted); font-size: 14px; }
+  footer { border-top: 1px solid var(--border); margin-top: 96px; padding: 44px 0 56px; color: var(--fg-2); font-size: 14px; }
   .foot-grid { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
   .foot-brand { max-width: 340px; }
-  .foot-brand .brand { margin-bottom: 10px; }
+  .foot-brand .brand { margin-bottom: 10px; font-size: 17px; }
+  .foot-brand .brand svg { width: 24px; height: 24px; }
   .foot-col h4 { color: var(--fg); font-size: 13px; text-transform: uppercase; letter-spacing: .1em; margin: 0 0 12px; }
-  .foot-col a { display: block; color: var(--muted); margin-bottom: 8px; }
+  .foot-col a { display: block; color: var(--fg-2); margin-bottom: 8px; }
   .foot-col a:hover { color: var(--fg); }
-  .foot-bottom { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #6b7280; }
+  .foot-bottom { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--fg-3); }
 
   @media (max-width: 940px) {
-    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { display: none; }
+    .group-grid { grid-template-columns: 1fr; }
     .tiers { grid-template-columns: repeat(2, 1fr); }
     .shots2 { grid-template-columns: 1fr; }
     .dual { grid-template-columns: 1fr; }
-    .nav-links a:not(.nav-cta) { display: none; }
+    .agents-grid { grid-template-columns: repeat(2, 1fr); }
+    .stats { grid-template-columns: repeat(2, 1fr); row-gap: 26px; }
+    .news { flex-direction: column; align-items: flex-start; gap: 10px; }
   }
   @media (max-width: 620px) {
-    .grid-3, .grid-2 { grid-template-columns: 1fr; }
     .tiers { grid-template-columns: 1fr; }
-    header.hero { padding-top: 56px; }
+    .agents-grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 120px; }
+    .hero-logo { gap: 12px; }
+    .btn-outline { display: none; }
   }
 </style>
 </head>
 <body>
 
-<nav>
+<canvas id="starfield" aria-hidden="true"></canvas>
+<div class="nebula" aria-hidden="true"></div>
+
+<div class="page">
+
+<header class="site-header">
   <div class="wrap nav-inner">
     <a class="brand" href="#top">
-      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#18191d" stroke="#2a2c34"/>
-        <path d="M6 18 L11 18 L13 11 L17 23 L20 15 L22 18 L26 18" stroke="#60a5fa" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="rr-bg-n" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1e1b2f"/><stop offset="52%" stop-color="#12141c"/><stop offset="100%" stop-color="#0a161a"/></linearGradient>
+          <linearGradient id="rr-up-n" x1="7.2" y1="22.2" x2="23.4" y2="9.4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff"/><stop offset="38%" stop-color="#fff"/><stop offset="72%" stop-color="#bfa6ff"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient>
+          <linearGradient id="rr-dn-n" x1="7.2" y1="22.2" x2="23.4" y2="22.6" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff"/><stop offset="36%" stop-color="#fff"/><stop offset="70%" stop-color="#6ee7d8"/><stop offset="100%" stop-color="#14b8a6"/></linearGradient>
+        </defs>
+        <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#13141c"/>
+        <rect x="1" y="1" width="30" height="30" rx="8.5" fill="url(#rr-bg-n)"/>
+        <rect x="1.5" y="1.5" width="29" height="29" rx="8" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+        <path d="M 7.2 22.2 C 9.8 16.6 12.8 15.8 16.2 19.2 C 18.2 21.2 19.8 22.6 23.2 22.6" stroke="url(#rr-dn-n)" stroke-width="3.25" stroke-linecap="round"/>
+        <path d="M 7.2 22.2 C 9.6 17.0 11.6 9.4 16.8 9.4 H 23.2" stroke="url(#rr-up-n)" stroke-width="3.3" stroke-linecap="round"/>
+        <circle cx="7.2" cy="22.2" r="2.1" fill="#fff"/>
+        <circle cx="23.5" cy="9.4" r="2.35" fill="#a78bfa"/>
+        <circle cx="23.5" cy="22.6" r="2.35" fill="#2dd4bf"/>
       </svg>
-      RhythmRouter
+      <span>Rhythm<span class="accent">Router</span></span>
     </a>
-    <div class="nav-links">
+    <nav class="nav-links">
       <a href="#features">Features</a>
       <a href="#demo">Demo</a>
       <a href="#routing">Routing</a>
       <a href="#agents">Agents</a>
       <a href="#compare">Compare</a>
       <a href="#faq">FAQ</a>
-      <a href="https://github.com/TokenRhythm/RhythmRouter">GitHub</a>
-      <a class="nav-cta" href="https://github.com/TokenRhythm/RhythmRouter/releases/latest">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn-outline" href="https://github.com/TokenRhythm/RhythmRouter/releases/latest">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         Download
+      </a>
+      <a class="btn-solid" href="https://github.com/TokenRhythm/RhythmRouter">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
       </a>
     </div>
   </div>
-</nav>
+</header>
 
-<header class="hero wrap" id="top">
-  <div class="kicker"><span class="dot"></span> Open source · MIT · Windows · macOS · Linux</div>
+<main id="top">
+
+<header class="hero wrap">
+  <div class="badge"><span class="dot"></span> v0.1.2 · MIT License · Windows · macOS · Linux</div>
+  <div class="hero-logo">
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="rr-bg-h" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1e1b2f"/><stop offset="52%" stop-color="#12141c"/><stop offset="100%" stop-color="#0a161a"/></linearGradient>
+        <linearGradient id="rr-up-h" x1="7.2" y1="22.2" x2="23.4" y2="9.4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff"/><stop offset="38%" stop-color="#fff"/><stop offset="72%" stop-color="#bfa6ff"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient>
+        <linearGradient id="rr-dn-h" x1="7.2" y1="22.2" x2="23.4" y2="22.6" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff"/><stop offset="36%" stop-color="#fff"/><stop offset="70%" stop-color="#6ee7d8"/><stop offset="100%" stop-color="#14b8a6"/></linearGradient>
+        <radialGradient id="rr-glow-h" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(23.5 9.5) rotate(135) scale(18)"><stop offset="0%" stop-color="#8b5cf6" stop-opacity="0.22"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>
+      </defs>
+      <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#13141c"/>
+      <rect x="1" y="1" width="30" height="30" rx="8.5" fill="url(#rr-bg-h)"/>
+      <rect x="1" y="1" width="30" height="30" rx="8.5" fill="url(#rr-glow-h)"/>
+      <rect x="1.5" y="1.5" width="29" height="29" rx="8" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+      <path d="M 7.2 22.2 C 9.8 16.6 12.8 15.8 16.2 19.2 C 18.2 21.2 19.8 22.6 23.2 22.6" stroke="url(#rr-dn-h)" stroke-width="3.25" stroke-linecap="round"/>
+      <path d="M 7.2 22.2 C 9.6 17.0 11.6 9.4 16.8 9.4 H 23.2" stroke="url(#rr-up-h)" stroke-width="3.3" stroke-linecap="round"/>
+      <circle cx="7.2" cy="22.2" r="2.1" fill="#fff"/>
+      <circle cx="23.5" cy="9.4" r="2.35" fill="#a78bfa"/>
+      <circle cx="23.5" cy="22.6" r="2.35" fill="#2dd4bf"/>
+    </svg>
+    <span class="hero-word">Rhythm<span class="accent">Router</span></span>
+  </div>
   <h1>One local gateway for <span class="grad">all your coding agents</span></h1>
   <p class="sub">
     Pool multiple Token Plans behind a single endpoint. Route every query with an on-device model that reads
@@ -312,65 +447,109 @@
   </div>
   <p class="meta-line">Windows 10/11 x64 · macOS universal · Linux x64 · <code>RhythmRouter_0.1.2_x64-setup.exe</code> · MIT licensed</p>
 
-  <div class="shot-frame">
-    <div class="shot-bar">
-      <span class="dot" style="background:#ef4444"></span>
-      <span class="dot" style="background:#f59e0b"></span>
-      <span class="dot" style="background:#22c55e"></span>
-      <span class="addr">127.0.0.1:3425 — RhythmRouter console</span>
-    </div>
-    <img src="images/en/plans.png" alt="RhythmRouter console showing a unified model pool with three providers" loading="eager" />
+  <div class="stats">
+    <div class="stat"><div class="num">89%</div><div class="lbl">lower cost index vs. all-frontier<sup>1</sup></div></div>
+    <div class="stat"><div class="num">~16 ms</div><div class="lbl">on-device semantic routing</div></div>
+    <div class="stat"><div class="num">8</div><div class="lbl">agent adapters, one endpoint</div></div>
+    <div class="stat"><div class="num">0</div><div class="lbl">telemetry · loopback only</div></div>
   </div>
 </header>
 
+<section id="updates" class="wrap">
+  <div class="updates-head">
+    <span class="sec-tag"><span class="dot"></span> Latest updates</span>
+    <a class="see-all" href="https://github.com/TokenRhythm/RhythmRouter/blob/main/CHANGELOG.md">View changelog →</a>
+  </div>
+  <div class="news-list">
+    <a class="news" href="https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.2">
+      <div>
+        <div class="news-title">v0.1.2: Auto-update, macOS &amp; Linux builds, bilingual console <span class="date">2026-12-28</span></div>
+        <p>Desktop builds now check GitHub Releases, download, install and restart through a minisign-verified updater. macOS universal and Linux x64 packages ship from the same workflow, and the console speaks English and 中文.</p>
+      </div>
+      <span class="more">Read more →</span>
+    </a>
+    <a class="news" href="https://github.com/TokenRhythm/RhythmRouter/blob/main/CHANGELOG.md">
+      <div>
+        <div class="news-title">Unreleased: Public benchmark and three new provider presets <span class="date">in main</span></div>
+        <p><code>bench/run_bench.py</code> measures gateway overhead and routing decisions on a fixed prompt set, published in <code>docs/benchmark.md</code>. OpenAI, Google Gemini and MiniMax official presets land with matching price-table entries.</p>
+      </div>
+      <span class="more">Read more →</span>
+    </a>
+    <a class="news" href="https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.0">
+      <div>
+        <div class="news-title">v0.1.0: First public release <span class="date">2026-12-26</span></div>
+        <p>One local gateway for eight agents, Token Plan pooling with pinned / failover / smart modes, on-device ONNX semantic routing, X-Ray and a Tauri desktop shell.</p>
+      </div>
+      <span class="more">Read more →</span>
+    </a>
+  </div>
+</section>
+
 <section id="features" class="wrap">
   <div class="sec-head">
-    <div class="sec-tag">Features</div>
-    <h2>Built for people who run five agents at once</h2>
+    <h2>Built for people who run <span class="grad">five agents at once</span></h2>
     <p>Every agent needs its own model, endpoint and key — and every switch breaks something. RhythmRouter moves that mess into one place.</p>
   </div>
 
-  <div class="grid grid-3">
-    <div class="card">
-      <div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg></div>
-      <h3>One pool, many agents</h3>
-      <p>Non-destructive config binding for eight agents. The original file is snapshotted before binding and restored exactly on unbind — no more mangled configs.</p>
+  <div class="group">
+    <div class="group-head">
+      <div class="group-ico">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 9 12l3 3 7-8"/><path d="M14 7h5v5"/></svg>
+      </div>
+      <div>
+        <h3>Route</h3>
+        <p>Semantic tiers, weights and cache gates decide where each request goes.</p>
+      </div>
     </div>
-    <div class="card">
-      <div class="ico t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 9 12l3 3 7-8"/><path d="M14 7h5v5"/></svg></div>
-      <h3>Multi-plan failover</h3>
-      <p>Schedule across every Token Plan with weights and priority. Rate-limited or failing upstreams cool down automatically and traffic drifts to a healthy one.</p>
+    <div class="group-grid">
+      <div class="mini">
+        <h4>Per-query semantic routing</h4>
+        <p>A dual-head ONNX model scores intent and complexity (C0–C3) in ~16 ms, entirely on your machine — no Python service, no cloud call, no added latency tail.</p>
+      </div>
+      <div class="mini">
+        <h4>Multi-plan pool &amp; failover</h4>
+        <p>Schedule across every Token Plan with weights and priority. Rate-limited or failing upstreams cool down automatically and traffic drifts to a healthy one.</p>
+      </div>
+      <div class="mini">
+        <h4>Cache-aware scheduling</h4>
+        <p>Tool-loop continuation turns stay on the current model instead of re-routing mid-session, so your prompt cache and thinking context survive.</p>
+      </div>
     </div>
-    <div class="card">
-      <div class="ico p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v5.5M12 15.5V21"/></svg></div>
-      <h3>Per-query semantic routing</h3>
-      <p>A dual-head ONNX model scores intent and complexity (C0–C3) in ~16 ms, entirely on your machine — no Python service, no cloud call, no added latency tail.</p>
+  </div>
+
+  <div class="group">
+    <div class="group-head">
+      <div class="group-ico teal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+      </div>
+      <div>
+        <h3>Bind</h3>
+        <p>One endpoint, eight agents, nothing in your configs left mangled.</p>
+      </div>
     </div>
-    <div class="card">
-      <div class="ico a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19.5 9H12.5z"/></svg></div>
-      <h3>Cache-aware scheduling</h3>
-      <p>Tool-loop continuation turns stay on the current model instead of re-routing mid-session, so your prompt cache and thinking context survive.</p>
-    </div>
-    <div class="card">
-      <div class="ico b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="m21 3-7.5 7.5"/><path d="m3 21 7.5-7.5"/></svg></div>
-      <h3>Protocol translation</h3>
-      <p>Anthropic Messages, OpenAI Chat Completions and OpenAI Responses speak through one canonical IR, with history sanitized for cross-vendor quirks and stray fields.</p>
-    </div>
-    <div class="card">
-      <div class="ico t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
-      <h3>X-Ray for every request</h3>
-      <p>Tier probabilities, engine, latency, tokens, cost, cache reads and writes — every routing decision is logged and inspectable in real time.</p>
+    <div class="group-grid">
+      <div class="mini">
+        <h4>One pool, many agents</h4>
+        <p>Non-destructive config binding for eight agents. The original file is snapshotted before binding and restored exactly on unbind — no more mangled configs.</p>
+      </div>
+      <div class="mini">
+        <h4>Protocol translation</h4>
+        <p>Anthropic Messages, OpenAI Chat Completions and OpenAI Responses speak through one canonical IR, with history sanitized for cross-vendor quirks and stray fields.</p>
+      </div>
+      <div class="mini">
+        <h4>X-Ray for every request</h4>
+        <p>Tier probabilities, engine, latency, tokens, cost, cache reads and writes — every routing decision is logged and inspectable in real time.</p>
+      </div>
     </div>
   </div>
 </section>
 
 <section id="demo" class="wrap">
   <div class="sec-head">
-    <div class="sec-tag">Demo</div>
-    <h2>See it decide</h2>
+    <h2>See it <span class="grad">decide</span></h2>
     <p>A hard concurrency question lands on C3, a trivial one on C0 — then X-Ray shows exactly what the engine saw and why.</p>
   </div>
-  <div class="shot-frame" style="margin-top:0">
+  <div class="shot-frame">
     <div class="shot-bar">
       <span class="dot" style="background:#ef4444"></span>
       <span class="dot" style="background:#f59e0b"></span>
@@ -383,8 +562,7 @@
 
 <section id="routing" class="wrap">
   <div class="sec-head">
-    <div class="sec-tag">Semantic routing</div>
-    <h2>Hard questions get strong models. Typo fixes don't.</h2>
+    <h2>Hard questions get strong models. <span class="grad">Typo fixes don't.</span></h2>
     <p>Smart mode classifies each new user query into a complexity tier and binds a model to it. Tool-loop turns keep their model; explicit <code>@c0</code>–<code>@c3</code> tags override everything.</p>
   </div>
   <div class="tiers">
@@ -411,11 +589,11 @@
   </div>
 
   <div class="shots2">
-    <figure class="shot-card" style="margin:0">
+    <figure class="shot-card">
       <img src="images/en/studio.png" alt="Semantic routing studio: tier bindings, fast path rules, cache-aware gate" />
       <figcaption><b>Routing studio</b>C0–C3 bindings, fast-path rules, Cache-Aware gate and a live playground to try a query before you commit.</figcaption>
     </figure>
-    <figure class="shot-card" style="margin:0">
+    <figure class="shot-card">
       <img src="images/en/xray.png" alt="X-Ray view: per-request route verdicts with tier distribution and costs" />
       <figcaption><b>X-Ray</b>Per-request verdicts with tier distribution, latency, cost, and cache accounting — plus calibration feedback.</figcaption>
     </figure>
@@ -424,26 +602,24 @@
 
 <section id="agents" class="wrap">
   <div class="sec-head">
-    <div class="sec-tag">Supported agents</div>
-    <h2>Bind the agents you already use</h2>
+    <h2>Bind the agents <span class="grad">you already use</span></h2>
     <p>Each agent talks to <code>/a/{agent_id}/v1/…</code>. Model lists, context limits and thinking-effort variants are written in the format each agent understands — Antigravity included.</p>
   </div>
-  <div class="agents">
-    <span class="pill"><span class="d"></span>Claude Code <span class="id">claude-code</span></span>
-    <span class="pill"><span class="d"></span>Claude Desktop <span class="id">claude-desktop</span></span>
-    <span class="pill"><span class="d"></span>Codex <span class="id">codex</span></span>
-    <span class="pill"><span class="d"></span>DSH <span class="id">dsh</span></span>
-    <span class="pill"><span class="d"></span>OpenCode <span class="id">opencode</span></span>
-    <span class="pill"><span class="d"></span>WorkBuddy <span class="id">workbuddy</span></span>
-    <span class="pill"><span class="d"></span>ZCode <span class="id">zcode</span></span>
-    <span class="pill"><span class="d"></span>Antigravity <span class="id">antigravity</span></span>
+  <div class="agents-grid">
+    <div class="agent"><span class="mono">CC</span><div><b>Claude Code</b><span class="id">claude-code</span></div></div>
+    <div class="agent"><span class="mono">CD</span><div><b>Claude Desktop</b><span class="id">claude-desktop</span></div></div>
+    <div class="agent"><span class="mono">CX</span><div><b>Codex</b><span class="id">codex</span></div></div>
+    <div class="agent"><span class="mono">DS</span><div><b>DSH</b><span class="id">dsh</span></div></div>
+    <div class="agent"><span class="mono">OC</span><div><b>OpenCode</b><span class="id">opencode</span></div></div>
+    <div class="agent"><span class="mono">WB</span><div><b>WorkBuddy</b><span class="id">workbuddy</span></div></div>
+    <div class="agent"><span class="mono">ZC</span><div><b>ZCode</b><span class="id">zcode</span></div></div>
+    <div class="agent"><span class="mono">AG</span><div><b>Antigravity</b><span class="id">antigravity</span></div></div>
   </div>
 </section>
 
 <section id="compare" class="wrap">
   <div class="sec-head">
-    <div class="sec-tag">Compare</div>
-    <h2>Not another cloud LLM gateway</h2>
+    <h2>Not another <span class="grad">cloud LLM gateway</span></h2>
     <p>RhythmRouter solves the agent-side problem — binding many agents to one pool — and adds semantic per-query routing on top. Here's how it differs from adjacent tools.</p>
   </div>
   <div class="table-wrap">
@@ -531,8 +707,7 @@
 
 <section id="quickstart" class="wrap">
   <div class="sec-head">
-    <div class="sec-tag">Quick start</div>
-    <h2>Running in two minutes</h2>
+    <h2>Running in <span class="grad">two minutes</span></h2>
   </div>
   <div class="dual">
     <ol class="steps">
@@ -561,8 +736,7 @@ npx -y @tauri-apps/cli@2 build --bundles nsis</code></pre>
 
 <section id="faq" class="wrap">
   <div class="sec-head">
-    <div class="sec-tag">FAQ</div>
-    <h2>Questions, answered</h2>
+    <h2>Questions, <span class="grad">answered</span></h2>
   </div>
 
   <details>
@@ -591,16 +765,48 @@ npx -y @tauri-apps/cli@2 build --bundles nsis</code></pre>
   </details>
 </section>
 
+<section class="wrap">
+  <div class="cta-panel">
+    <span class="sec-tag"><span class="dot"></span> Open source · MIT · v0.1.2</span>
+    <h2>Stop wiring agents to models <span class="grad">by hand.</span></h2>
+    <p class="sub">One endpoint, one pool, one decision log — for every coding agent you run.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/TokenRhythm/RhythmRouter/releases/latest">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Download for Windows
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/TokenRhythm/RhythmRouter">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        Star on GitHub
+      </a>
+    </div>
+    <p class="meta-line">Windows 10/11 x64 · macOS universal · Linux x64 · MIT licensed</p>
+  </div>
+</section>
+
+</main>
+
 <footer>
   <div class="wrap">
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="brand" href="#top">
-          <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#18191d" stroke="#2a2c34"/>
-            <path d="M6 18 L11 18 L13 11 L17 23 L20 15 L22 18 L26 18" stroke="#60a5fa" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="rr-bg-f" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1e1b2f"/><stop offset="52%" stop-color="#12141c"/><stop offset="100%" stop-color="#0a161a"/></linearGradient>
+              <linearGradient id="rr-up-f" x1="7.2" y1="22.2" x2="23.4" y2="9.4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff"/><stop offset="38%" stop-color="#fff"/><stop offset="72%" stop-color="#bfa6ff"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient>
+              <linearGradient id="rr-dn-f" x1="7.2" y1="22.2" x2="23.4" y2="22.6" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff"/><stop offset="36%" stop-color="#fff"/><stop offset="70%" stop-color="#6ee7d8"/><stop offset="100%" stop-color="#14b8a6"/></linearGradient>
+            </defs>
+            <rect x="1" y="1" width="30" height="30" rx="8.5" fill="#13141c"/>
+            <rect x="1" y="1" width="30" height="30" rx="8.5" fill="url(#rr-bg-f)"/>
+            <rect x="1.5" y="1.5" width="29" height="29" rx="8" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+            <path d="M 7.2 22.2 C 9.8 16.6 12.8 15.8 16.2 19.2 C 18.2 21.2 19.8 22.6 23.2 22.6" stroke="url(#rr-dn-f)" stroke-width="3.25" stroke-linecap="round"/>
+            <path d="M 7.2 22.2 C 9.6 17.0 11.6 9.4 16.8 9.4 H 23.2" stroke="url(#rr-up-f)" stroke-width="3.3" stroke-linecap="round"/>
+            <circle cx="7.2" cy="22.2" r="2.1" fill="#fff"/>
+            <circle cx="23.5" cy="9.4" r="2.35" fill="#a78bfa"/>
+            <circle cx="23.5" cy="22.6" r="2.35" fill="#2dd4bf"/>
           </svg>
-          RhythmRouter
+          <span>Rhythm<span class="accent">Router</span></span>
         </a>
         <p style="margin:0">A local gateway for coding agents: multi-plan pooling, per-query semantic routing, cache-aware scheduling. Open source under MIT.</p>
       </div>
@@ -630,8 +836,61 @@ npx -y @tauri-apps/cli@2 build --bundles nsis</code></pre>
       <span>© 2026 RhythmRouter contributors · MIT License</span>
       <span>Not affiliated with Anthropic, OpenAI, Google or any agent / model vendor.</span>
     </div>
+    <p class="tiny" style="margin-top:18px">1. Illustrative cost index from the 20-prompt benchmark in <a href="https://github.com/TokenRhythm/RhythmRouter/blob/main/docs/benchmark.md">docs/benchmark.md</a> ($0.04831 routed vs. $0.45000 all-frontier); a fixed demo set, not a labeled accuracy benchmark.</p>
   </div>
 </footer>
+
+</div>
+
+<script>
+(function () {
+  var c = document.getElementById('starfield');
+  if (!c) return;
+  var ctx = c.getContext('2d');
+  var w = 0, h = 0, stars = [];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = Math.floor(window.innerWidth * dpr);
+    h = Math.floor(window.innerHeight * dpr);
+    c.width = w; c.height = h;
+    c.style.width = window.innerWidth + 'px';
+    c.style.height = window.innerHeight + 'px';
+    var n = Math.min(220, Math.round(window.innerWidth * window.innerHeight / 9000));
+    stars = [];
+    for (var i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: (Math.random() * 1.1 + 0.3) * dpr,
+        a: Math.random() * 0.55 + 0.12,
+        s: Math.random() * 0.015 + 0.004,
+        p: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, w, h);
+    for (var i = 0; i < stars.length; i++) {
+      var st = stars[i];
+      var tw = reduce ? 1 : 0.55 + 0.45 * Math.sin(t * st.s + st.p);
+      ctx.globalAlpha = st.a * tw;
+      ctx.fillStyle = '#cfd3ff';
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (!reduce) requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(draw);
+})();
+</script>
 
 </body>
 </html>
