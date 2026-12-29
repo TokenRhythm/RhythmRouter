@@ -173,7 +173,8 @@
   }
   .page { position: relative; z-index: 1; }
 
-  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+  /* longhands only: a `padding` shorthand here would override section padding-top */
+  .wrap { max-width: var(--max); margin: 0 auto; padding-left: 24px; padding-right: 24px; }
 
   /* ---------- reveal animation ---------- */
   .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0ms); }
@@ -264,7 +265,7 @@
   .mobile-menu .m-actions .btn-outline, .mobile-menu .m-actions .btn-solid { flex: 1; justify-content: center; padding: 10px 14px; }
 
   /* ---------- hero ---------- */
-  .hero { position: relative; padding: 156px 0 26px; text-align: center; isolation: isolate; }
+  .hero { position: relative; padding-top: 156px; padding-bottom: 26px; text-align: center; isolation: isolate; }
   .hero::before {
     content: ""; position: absolute; inset: -80px 0 0; z-index: -1; pointer-events: none;
     background-image: linear-gradient(var(--dot) 1px, transparent 1px), linear-gradient(90deg, var(--dot) 1px, transparent 1px);
