@@ -11,7 +11,8 @@ use crate::protocol::{
     encode_responses_response, extract_anthropic_usage, extract_openai_usage,
     observe_sse_usage_stream, openai_sse_to_anthropic_sse, openai_sse_to_responses_sse,
     recover_max_tokens_error, strip_effort_from_body, strip_thinking_from_body,
-    summarize_thinking_params, ByteStream, ThinkingParamErrorKind,
+    summarize_thinking_params, with_sse_keepalive, ByteStream, ThinkingParamErrorKind,
+    SSE_KEEPALIVE_INTERVAL, SSE_PING_FRAME,
 };
 use crate::semantic::{onnx::OnnxDualHeadClassifier, SemanticRouter};
 use crate::session::{
@@ -27,13 +28,14 @@ use axum::{
     response::{IntoResponse, Response},
     Json,
 };
+use bytes::Bytes;
 use chrono::Utc;
 use futures::StreamExt;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
@@ -837,6 +839,188 @@ async fn proxy_request(
         .clone()
         .map(|level| format!("reasoning_effort={level}"))
         .or_else(|| summarize_thinking_params(&raw_body));
+    let ctx = DispatchCtx {
+        state,
+        agent_id,
+        inbound_proto,
+        headers,
+        raw_body,
+        canonical,
+        candidates,
+        meta,
+        cfg,
+        all_plans,
+        session_key,
+        router_input,
+        start,
+        now,
+        effective_shadow,
+        inbound_thinking,
+    };
+    if inbound_proto == ProtocolKind::Anthropic && ctx.canonical.stream {
+        // Anthropic streaming clients (Claude Code) give up with "No response from the gateway"
+        // after minutes of byte-silence (long-context prefill, buffering relays). Start pinging
+        // early instead of waiting for the upstream headers first.
+        return anthropic_stream_dispatch(ctx).await;
+    }
+    dispatch_to_plans(ctx).await
+}
+
+/// Everything the per-plan dispatch loop needs, owned so it can also run inside a stream body
+/// (the Anthropic early-SSE path) after `proxy_request` has returned.
+struct DispatchCtx {
+    state: AppState,
+    agent_id: String,
+    inbound_proto: ProtocolKind,
+    headers: HeaderMap,
+    raw_body: Value,
+    canonical: crate::protocol::ir::CanonicalRequest,
+    candidates: Vec<Plan>,
+    meta: RouteMeta,
+    cfg: crate::models::RoutingConfig,
+    all_plans: Vec<Plan>,
+    session_key: String,
+    router_input: crate::semantic::RouterInput,
+    start: Instant,
+    now: i64,
+    effective_shadow: bool,
+    inbound_thinking: Option<String>,
+}
+
+/// How long an Anthropic streaming request waits for upstream response headers before the
+/// gateway commits to an HTTP 200 SSE response and starts emitting `event: ping` keep-alives.
+/// Fast failures (4xx/5xx) inside this window keep their real HTTP status code.
+const ANTHROPIC_STREAM_GRACE: Duration = Duration::from_millis(1500);
+
+/// Anthropic SSE `error` event frame for the given Anthropic error type (e.g. `api_error`,
+/// `invalid_request_error`, `rate_limit_error`).
+fn sse_error_event(err_type: &str, message: &str) -> String {
+    let ev = json!({ "type": "error", "error": { "type": err_type, "message": message } });
+    format!("event: error\ndata: {ev}\n\n")
+}
+
+/// Maps an upstream HTTP status + body to an Anthropic SSE `error` event frame, keeping the
+/// upstream error message when the body is a JSON error payload.
+fn sse_error_event_for_status(status: u16, body: &str) -> String {
+    let err_type = match status {
+        400 | 422 => "invalid_request_error",
+        401 => "authentication_error",
+        403 => "permission_error",
+        404 => "not_found_error",
+        413 => "request_too_large",
+        429 => "rate_limit_error",
+        529 => "overloaded_error",
+        _ => "api_error",
+    };
+    let message = serde_json::from_str::<Value>(body)
+        .ok()
+        .and_then(|v| {
+            v.get("error")
+                .and_then(|e| {
+                    e.get("message")
+                        .and_then(Value::as_str)
+                        .or_else(|| e.as_str())
+                })
+                .or_else(|| v.get("message").and_then(Value::as_str))
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| body.trim().chars().take(2000).collect());
+    if message.trim().is_empty() {
+        sse_error_event(err_type, &format!("upstream returned HTTP {status}"))
+    } else {
+        sse_error_event(err_type, &format!("upstream HTTP {status}: {message}"))
+    }
+}
+
+/// Serves an Anthropic streaming request with keep-alive pings from the start: if the upstream
+/// answers (or fails) within [`ANTHROPIC_STREAM_GRACE`] the normal response is returned as-is;
+/// otherwise an HTTP 200 SSE response is committed immediately and `event: ping` frames are
+/// emitted every [`SSE_KEEPALIVE_INTERVAL`] while the dispatch future keeps running. Once the
+/// upstream answers, its SSE body is piped through; a late failure is reported as an Anthropic
+/// `error` event (the status line has already been sent as 200).
+async fn anthropic_stream_dispatch(ctx: DispatchCtx) -> Response {
+    let mut fut = Box::pin(dispatch_to_plans(ctx));
+    match tokio::time::timeout(ANTHROPIC_STREAM_GRACE, &mut fut).await {
+        Ok(resp) => resp,
+        Err(_) => {
+            let body_stream = async_stream::stream! {
+                // The client has already waited through the grace period; answer with a ping
+                // right away so it sees bytes as soon as the 200 SSE response is committed.
+                yield Ok::<Bytes, std::io::Error>(Bytes::from_static(SSE_PING_FRAME));
+                let mut ticker = tokio::time::interval(SSE_KEEPALIVE_INTERVAL);
+                ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+                ticker.tick().await; // consume the immediate first tick
+                loop {
+                    tokio::select! {
+                        biased;
+                        resp = &mut fut => {
+                            let (parts, body) = resp.into_parts();
+                            if parts.status == StatusCode::OK {
+                                // Upstream answered: pipe its SSE body through. The body already
+                                // carries its own keep-alive wrapper from forward_to_plan.
+                                let mut data = body.into_data_stream();
+                                while let Some(chunk) = data.next().await {
+                                    match chunk {
+                                        Ok(bytes) => yield Ok::<Bytes, std::io::Error>(bytes),
+                                        Err(e) => {
+                                            yield Ok::<Bytes, std::io::Error>(Bytes::from(sse_error_event(
+                                                "api_error",
+                                                &format!("upstream stream error: {e}"),
+                                            )));
+                                            return;
+                                        }
+                                    }
+                                }
+                            } else {
+                                // Fatal upstream error or all plans failed, after the 200 status
+                                // line was already committed: report it as an Anthropic `error`
+                                // event that carries the upstream status and message.
+                                let text = axum::body::to_bytes(body, 1024 * 1024)
+                                    .await
+                                    .map(|b| String::from_utf8_lossy(&b).to_string())
+                                    .unwrap_or_default();
+                                yield Ok::<Bytes, std::io::Error>(Bytes::from(sse_error_event_for_status(
+                                    parts.status.as_u16(),
+                                    &text,
+                                )));
+                            }
+                            return;
+                        }
+                        _ = ticker.tick() => {
+                            yield Ok::<Bytes, std::io::Error>(Bytes::from_static(SSE_PING_FRAME));
+                        }
+                    }
+                }
+            };
+            Response::builder()
+                .status(StatusCode::OK)
+                .header("content-type", "text/event-stream; charset=utf-8")
+                .header("cache-control", "no-cache")
+                .body(Body::from_stream(body_stream))
+                .unwrap()
+        }
+    }
+}
+
+async fn dispatch_to_plans(ctx: DispatchCtx) -> Response {
+    let DispatchCtx {
+        state,
+        agent_id,
+        inbound_proto,
+        headers,
+        raw_body,
+        canonical,
+        candidates,
+        meta,
+        cfg,
+        all_plans,
+        session_key,
+        router_input,
+        start,
+        now,
+        effective_shadow,
+        inbound_thinking,
+    } = ctx;
     let mut last_err = String::new();
     for (idx, plan) in candidates.iter().enumerate() {
         let sanitize = meta.crossed_provider || idx > 0;
@@ -1307,7 +1491,14 @@ async fn forward_to_plan(
                 let _ = xray_tx_clone.send(updated);
             }
         });
-        let body = Body::from_stream(observed);
+        let body = Body::from_stream(if inbound_proto == ProtocolKind::Anthropic {
+            // Anthropic clients (Claude Code) treat a long byte-silent SSE stream as a dead
+            // gateway. Inject `event: ping` keep-alives whenever the upstream/translator is
+            // silent (long prefill, buffering relays, slow reasoning models).
+            with_sse_keepalive(observed, SSE_KEEPALIVE_INTERVAL)
+        } else {
+            observed
+        });
 
         let resp = Response::builder()
             .status(StatusCode::OK)

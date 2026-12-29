@@ -16,6 +16,7 @@ use ir::{
 };
 use serde_json::{json, Map, Value};
 use std::pin::Pin;
+use std::time::Duration;
 use uuid::Uuid;
 
 // ==================== DECODE REQUESTS ====================
@@ -1824,6 +1825,66 @@ where
 pub type ByteStream =
     Pin<Box<dyn Stream<Item = std::result::Result<Bytes, std::io::Error>> + Send>>;
 
+/// Interval between gateway-synthesized SSE `event: ping` keep-alives. Anthropic clients
+/// (Claude Code) treat a long byte-silent stream as a dead gateway, so anything well under a
+/// minute keeps the connection demonstrably alive.
+pub const SSE_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(10);
+
+/// Anthropic SSE keep-alive frame. `ping` events are valid at any point in a Messages stream
+/// (before `message_start` included) and are ignored by clients.
+pub const SSE_PING_FRAME: &[u8] = b"event: ping\ndata: {\"type\":\"ping\"}\n\n";
+
+/// Wraps an SSE byte stream so an `event: ping` keep-alive is emitted whenever the inner stream
+/// has been silent for `interval`. Pings are only injected at SSE frame boundaries (right after
+/// a blank line) so an in-flight event that was split across chunks is never corrupted.
+pub fn with_sse_keepalive(inner: ByteStream, interval: Duration) -> ByteStream {
+    let stream = async_stream::stream! {
+        let mut inner = inner;
+        let mut ticker = tokio::time::interval(interval);
+        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        ticker.tick().await; // consume the immediate first tick
+        let mut tail: Vec<u8> = Vec::with_capacity(8);
+        let mut at_boundary = true;
+        loop {
+            tokio::select! {
+                biased;
+                item = inner.next() => {
+                    match item {
+                        Some(Ok(bytes)) => {
+                            at_boundary = sse_ends_at_boundary(&mut tail, &bytes);
+                            yield Ok(bytes);
+                        }
+                        Some(Err(e)) => {
+                            yield Err(e);
+                            return;
+                        }
+                        None => return,
+                    }
+                }
+                _ = ticker.tick() => {
+                    if at_boundary {
+                        yield Ok(Bytes::from_static(SSE_PING_FRAME));
+                    }
+                }
+            }
+        }
+    };
+    Box::pin(stream)
+}
+
+/// Tracks the last few bytes of the SSE stream and reports whether the stream currently ends
+/// on a frame boundary (`\n\n` or `\r\n\r\n`).
+fn sse_ends_at_boundary(tail: &mut Vec<u8>, chunk: &[u8]) -> bool {
+    tail.extend_from_slice(chunk);
+    if tail.len() > 4 {
+        let cut = tail.len() - 4;
+        tail.drain(..cut);
+    }
+    let n = tail.len();
+    (n >= 2 && tail[n - 1] == b'\n' && tail[n - 2] == b'\n')
+        || (n >= 4 && tail[n - 4..] == *b"\r\n\r\n")
+}
+
 /// Translates an upstream OpenAI SSE byte stream into an Anthropic Messages SSE byte stream.
 pub fn openai_sse_to_anthropic_sse<S>(upstream: S, client_model: String) -> ByteStream
 where
@@ -1853,12 +1914,38 @@ where
             while let Some(pos) = buf.find('\n') {
                 let line = buf[..pos].trim_end_matches('\r').to_string();
                 buf.drain(..=pos);
-                let Some(data) = line.strip_prefix("data:") else { continue };
+                let Some(data) = line.strip_prefix("data:") else {
+                    // SSE comment line from the upstream (e.g. `: ping`, `: OPENROUTER PROCESSING`)
+                    // is an upstream keep-alive. Re-emit it as an Anthropic `ping` event so the
+                    // client still sees liveness through the translation layer.
+                    if line.starts_with(':') {
+                        yield Ok(Bytes::from_static(SSE_PING_FRAME));
+                    }
+                    continue;
+                };
                 let data = data.trim();
                 if data.is_empty() || data == "[DONE]" {
                     continue;
                 }
                 let Ok(val) = serde_json::from_str::<Value>(data) else { continue };
+
+                // Some relays answer HTTP 200 with `data: {"error": {...}}` and no `choices`.
+                // Surface it as an Anthropic `error` event instead of silently dropping it.
+                if val.get("choices").is_none() {
+                    if let Some(err) = val.get("error").filter(|e| !e.is_null()) {
+                        let err_obj = if err.is_object() {
+                            err.clone()
+                        } else {
+                            json!({
+                                "type": "api_error",
+                                "message": err.as_str().unwrap_or("upstream error")
+                            })
+                        };
+                        let ev = json!({ "type": "error", "error": err_obj });
+                        yield Ok(Bytes::from(format!("event: error\ndata: {ev}\n\n")));
+                        return;
+                    }
+                }
 
                 if let Some(u) = val.get("usage") {
                     usage = extract_openai_usage(Some(u));
@@ -1998,6 +2085,22 @@ where
                     }
                 }
             }
+        }
+
+        if !started {
+            // Upstream closed the stream without a single usable `data:` chunk (empty body,
+            // non-SSE payload, or an error relayed without `choices`). A `message_delta` +
+            // `message_stop` pair with no preceding `message_start` is not a valid Anthropic
+            // stream, so surface an `error` event instead.
+            let ev = json!({
+                "type": "error",
+                "error": {
+                    "type": "api_error",
+                    "message": "upstream stream ended before any response data was received"
+                }
+            });
+            yield Ok(Bytes::from(format!("event: error\ndata: {ev}\n\n")));
+            return;
         }
 
         if thinking_block_open {
@@ -2524,6 +2627,136 @@ mod tests {
                 && e["delta"]["type"] == "text_delta"
                 && e["delta"]["text"] == "Final answer."
         }));
+    }
+
+    #[tokio::test]
+    async fn openai_sse_comment_lines_become_anthropic_ping_events() {
+        let sse = concat!(
+            ": ping\n\n",
+            ": OPENROUTER PROCESSING\n\n",
+            "data: {\"choices\":[{\"delta\":{\"content\":\"hi\"},\"finish_reason\":\"stop\"}]}\n\n",
+            "data: [DONE]\n\n"
+        );
+        let input = futures::stream::iter(vec![Ok::<Bytes, reqwest::Error>(Bytes::from(sse))]);
+        let mut out = openai_sse_to_anthropic_sse(input, "claude-fable-rr-123456".into());
+        let mut combined = String::new();
+        while let Some(chunk) = out.next().await {
+            combined.push_str(&String::from_utf8_lossy(&chunk.unwrap()));
+        }
+        // Each upstream keep-alive comment becomes one Anthropic ping event, before message_start.
+        let ping = std::str::from_utf8(SSE_PING_FRAME).unwrap();
+        assert_eq!(combined.matches(ping).count(), 2, "{combined}");
+        assert!(
+            combined.find(ping).unwrap() < combined.find("event: message_start").unwrap(),
+            "{combined}"
+        );
+        // The stream is still translated normally afterwards.
+        assert!(combined.contains("\"text\":\"hi\""), "{combined}");
+        assert!(combined.contains("event: message_stop"), "{combined}");
+    }
+
+    #[tokio::test]
+    async fn openai_sse_empty_stream_emits_error_event_instead_of_bare_stop() {
+        // Upstream answered HTTP 200 with a comment-only body and closed the stream.
+        let input =
+            futures::stream::iter(vec![Ok::<Bytes, reqwest::Error>(Bytes::from(": ping\n\n"))]);
+        let mut out = openai_sse_to_anthropic_sse(input, "claude-fable-rr-123456".into());
+        let mut combined = String::new();
+        while let Some(chunk) = out.next().await {
+            combined.push_str(&String::from_utf8_lossy(&chunk.unwrap()));
+        }
+        assert!(combined.contains("event: error\ndata: "), "{combined}");
+        let ev: Value = serde_json::from_str(
+            combined
+                .lines()
+                .filter_map(|l| l.strip_prefix("data: "))
+                .find(|d| d.contains("\"error\""))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(ev["type"], "error");
+        assert_eq!(ev["error"]["type"], "api_error");
+        // No message_delta / message_stop without a preceding message_start.
+        assert!(!combined.contains("message_start"), "{combined}");
+        assert!(!combined.contains("message_delta"), "{combined}");
+        assert!(!combined.contains("message_stop"), "{combined}");
+    }
+
+    #[tokio::test]
+    async fn openai_sse_error_payload_becomes_anthropic_error_event() {
+        let sse = "data: {\"error\":{\"message\":\"context length exceeded\",\"type\":\"invalid_request_error\"}}\n\n";
+        let input = futures::stream::iter(vec![Ok::<Bytes, reqwest::Error>(Bytes::from(sse))]);
+        let mut out = openai_sse_to_anthropic_sse(input, "claude-fable-rr-123456".into());
+        let mut combined = String::new();
+        while let Some(chunk) = out.next().await {
+            combined.push_str(&String::from_utf8_lossy(&chunk.unwrap()));
+        }
+        assert!(combined.starts_with("event: error\ndata: "), "{combined}");
+        let ev: Value = serde_json::from_str(
+            combined
+                .lines()
+                .find_map(|l| l.strip_prefix("data: "))
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(ev["type"], "error");
+        assert_eq!(ev["error"]["type"], "invalid_request_error");
+        assert_eq!(ev["error"]["message"], "context length exceeded");
+        assert!(!combined.contains("message_start"), "{combined}");
+        assert!(!combined.contains("message_stop"), "{combined}");
+    }
+
+    #[tokio::test]
+    async fn sse_keepalive_pings_only_at_frame_boundaries() {
+        // Complete frames with a silent gap: a ping must be injected during the gap.
+        let inner: ByteStream = Box::pin(async_stream::stream! {
+            yield Ok::<Bytes, std::io::Error>(Bytes::from_static(
+                b"event: message_start\ndata: {\"type\":\"message_start\"}\n\n",
+            ));
+            tokio::time::sleep(std::time::Duration::from_millis(70)).await;
+            yield Ok::<Bytes, std::io::Error>(Bytes::from_static(
+                b"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+            ));
+        });
+        let mut out = with_sse_keepalive(inner, std::time::Duration::from_millis(15));
+        let mut chunks: Vec<Vec<u8>> = Vec::new();
+        while let Some(chunk) = out.next().await {
+            chunks.push(chunk.unwrap().to_vec());
+        }
+        assert_eq!(
+            chunks.first().unwrap().as_slice(),
+            b"event: message_start\ndata: {\"type\":\"message_start\"}\n\n"
+        );
+        assert_eq!(
+            chunks.last().unwrap().as_slice(),
+            b"event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+        );
+        let pings = chunks
+            .iter()
+            .filter(|c| c.as_slice() == SSE_PING_FRAME)
+            .count();
+        assert!(pings >= 1, "expected a keep-alive ping, got {chunks:?}");
+
+        // Silence in the middle of an event (no blank line yet): no ping may be injected, or the
+        // event would be split and corrupted.
+        let inner: ByteStream = Box::pin(async_stream::stream! {
+            yield Ok::<Bytes, std::io::Error>(Bytes::from_static(
+                b"event: content_block_delta\ndata: {\"type\":",
+            ));
+            tokio::time::sleep(std::time::Duration::from_millis(70)).await;
+            yield Ok::<Bytes, std::io::Error>(Bytes::from_static(
+                b"\"content_block_delta\"}\n\n",
+            ));
+        });
+        let mut out = with_sse_keepalive(inner, std::time::Duration::from_millis(15));
+        let mut combined = Vec::new();
+        while let Some(chunk) = out.next().await {
+            combined.extend_from_slice(&chunk.unwrap());
+        }
+        assert_eq!(
+            String::from_utf8(combined).unwrap(),
+            "event: content_block_delta\ndata: {\"type\":\"content_block_delta\"}\n\n"
+        );
     }
 
     #[test]

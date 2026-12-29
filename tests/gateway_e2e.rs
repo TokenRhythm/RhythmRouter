@@ -820,3 +820,230 @@ fn effort_variant_suffix_only_matches_known_levels() {
     assert_eq!(split_effort_variant("rhythm/plan@1"), None);
     assert_eq!(split_effort_variant("@high"), None);
 }
+
+async fn spawn_upstream(router: Router) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(listener, router).await.unwrap();
+    });
+    url
+}
+
+fn sse_response(sse: &'static str) -> axum::response::Response {
+    axum::response::Response::builder()
+        .status(StatusCode::OK)
+        .header("content-type", "text/event-stream")
+        .body(axum::body::Body::from(sse))
+        .unwrap()
+}
+
+fn anthropic_stream_request() -> String {
+    json!({
+        "model": "claude-opus-4-6",
+        "max_tokens": 256,
+        "stream": true,
+        "messages": [{ "role": "user", "content": "hello from claude code" }]
+    })
+    .to_string()
+}
+
+/// Regression for Claude Code's "No response from the gateway": a long-context streaming request
+/// whose upstream takes longer than the grace period to produce headers must be answered with an
+/// HTTP 200 SSE response that emits `event: ping` keep-alives until the upstream stream starts.
+#[tokio::test]
+async fn anthropic_stream_gets_ping_keepalives_while_waiting_for_slow_upstream_headers() {
+    let upstream = Router::new().route(
+        "/chat/completions",
+        post(|Json(_body): Json<Value>| async move {
+            // Long-context prefill: upstream headers / first byte only after 3s.
+            tokio::time::sleep(std::time::Duration::from_millis(3000)).await;
+            sse_response(concat!(
+                "data: {\"choices\":[{\"delta\":{\"content\":\"hello\"}}]}\n\n",
+                "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":2}}\n\n",
+                "data: [DONE]\n\n"
+            ))
+        }),
+    );
+    let url = spawn_upstream(upstream).await;
+    let (state, _store, _tmp) = gateway_state_with_mock(url);
+    let app = build_app(state);
+
+    let t0 = std::time::Instant::now();
+    let resp = app
+        .clone()
+        .oneshot(json_post(
+            "/a/claude-code/v1/messages",
+            anthropic_stream_request(),
+        ))
+        .await
+        .unwrap();
+    let resp_at = t0.elapsed();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers().get("content-type").unwrap(),
+        "text/event-stream; charset=utf-8"
+    );
+    // The 200 SSE response is committed after the grace period (~1.5s), not when the upstream
+    // finally answers (~3s).
+    assert!(
+        resp_at < std::time::Duration::from_millis(2500),
+        "response committed too late: {resp_at:?}"
+    );
+
+    use futures::StreamExt;
+    let mut data = resp.into_body().into_data_stream();
+    let mut combined = String::new();
+    let mut first_chunk_at = None;
+    while let Some(chunk) = data.next().await {
+        let bytes = chunk.unwrap();
+        if first_chunk_at.is_none() {
+            first_chunk_at = Some(t0.elapsed());
+        }
+        combined.push_str(&String::from_utf8_lossy(&bytes));
+    }
+    let total = t0.elapsed();
+    // First bytes (a keep-alive ping) reach the client right after the grace period...
+    assert!(
+        first_chunk_at.unwrap() < std::time::Duration::from_millis(2500),
+        "first keep-alive too late: {first_chunk_at:?}"
+    );
+    assert!(
+        combined.starts_with("event: ping\ndata: {\"type\":\"ping\"}\n\n"),
+        "{combined}"
+    );
+    // ...and the translated stream arrives once the upstream answers.
+    assert!(
+        total >= std::time::Duration::from_millis(2800),
+        "finished too early: {total:?}"
+    );
+    assert!(combined.contains("event: message_start"), "{combined}");
+    assert!(combined.contains("\"text\":\"hello\""), "{combined}");
+    assert!(combined.contains("event: message_stop"), "{combined}");
+}
+
+/// A failure that arrives after the 200 SSE status line was already committed is reported as an
+/// Anthropic `error` event that keeps the upstream status and message.
+#[tokio::test]
+async fn anthropic_stream_reports_late_upstream_failure_as_sse_error_event() {
+    let upstream = Router::new().route(
+        "/chat/completions",
+        post(|Json(_body): Json<Value>| async move {
+            tokio::time::sleep(std::time::Duration::from_millis(3000)).await;
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": { "message": "context_length_exceeded: too many tokens" } })),
+            )
+        }),
+    );
+    let url = spawn_upstream(upstream).await;
+    let (state, _store, _tmp) = gateway_state_with_mock(url);
+    let app = build_app(state);
+
+    let t0 = std::time::Instant::now();
+    let resp = app
+        .clone()
+        .oneshot(json_post(
+            "/a/claude-code/v1/messages",
+            anthropic_stream_request(),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers().get("content-type").unwrap(),
+        "text/event-stream; charset=utf-8"
+    );
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let combined = String::from_utf8_lossy(&bytes);
+    assert!(combined.contains("event: ping"), "{combined}");
+    assert!(combined.contains("event: error\ndata: "), "{combined}");
+    let ev: Value = serde_json::from_str(
+        combined
+            .lines()
+            .filter_map(|l| l.strip_prefix("data: "))
+            .find(|d| d.contains("\"error\""))
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(ev["type"], "error");
+    assert_eq!(ev["error"]["type"], "invalid_request_error");
+    assert!(
+        ev["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("context_length_exceeded"),
+        "{ev}"
+    );
+    assert!(t0.elapsed() >= std::time::Duration::from_millis(2800));
+}
+
+/// Fast failures (inside the grace period) keep their real HTTP status code and JSON body.
+#[tokio::test]
+async fn anthropic_stream_fast_upstream_failure_keeps_http_status() {
+    let upstream = Router::new().route(
+        "/chat/completions",
+        post(|Json(_body): Json<Value>| async move {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": { "message": "invalid model" } })),
+            )
+        }),
+    );
+    let url = spawn_upstream(upstream).await;
+    let (state, _store, _tmp) = gateway_state_with_mock(url);
+    let app = build_app(state);
+
+    let resp = app
+        .clone()
+        .oneshot(json_post(
+            "/a/claude-code/v1/messages",
+            anthropic_stream_request(),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    assert!(String::from_utf8_lossy(&bytes).contains("invalid model"));
+}
+
+/// Fast streaming answers on the normal path: real plan headers, translated events, no pings.
+#[tokio::test]
+async fn anthropic_stream_fast_upstream_streams_without_keepalive_noise() {
+    let upstream = Router::new().route(
+        "/chat/completions",
+        post(|Json(_body): Json<Value>| async move {
+            sse_response(concat!(
+                "data: {\"choices\":[{\"delta\":{\"content\":\"fast\"}}]}\n\n",
+                "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n",
+                "data: [DONE]\n\n"
+            ))
+        }),
+    );
+    let url = spawn_upstream(upstream).await;
+    let (state, _store, _tmp) = gateway_state_with_mock(url);
+    let app = build_app(state);
+
+    let resp = app
+        .clone()
+        .oneshot(json_post(
+            "/a/claude-code/v1/messages",
+            anthropic_stream_request(),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(resp.headers().get("x-rhythm-plan").unwrap(), "plan-big");
+    let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let combined = String::from_utf8_lossy(&bytes);
+    assert!(combined.contains("event: message_start"), "{combined}");
+    assert!(combined.contains("\"text\":\"fast\""), "{combined}");
+    assert!(combined.contains("event: message_stop"), "{combined}");
+    assert!(!combined.contains("event: ping"), "{combined}");
+}
