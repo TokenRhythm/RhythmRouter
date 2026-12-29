@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "source": "CHANGELOG.md",
+  "latest": "0.1.2",
+  "entries": [
+    {
+      "version": null,
+      "unreleased": true,
+      "date": null,
+      "url": "https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.2...HEAD",
+      "title": {
+        "en": "Public benchmark and three new official provider presets.",
+        "zh": "公开基准测试与三个新官方供应商预设。"
+      },
+      "points": {
+        "en": [
+          "Public benchmark: `bench/run_bench.py` (a local mock upstream that measures gateway overhead and routing decisions); results in `docs/benchmark.md`."
+        ],
+        "zh": [
+          "公开基准测试：`bench/run_bench.py`（本地 mock 上游，测量网关开销与路由决策），结果见 `docs/benchmark.md`。"
+        ]
+      },
+      "total": 2
+    },
+    {
+      "version": "0.1.2",
+      "unreleased": false,
+      "date": "2026-12-28",
+      "url": "https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.2",
+      "title": {
+        "en": "Auto-update, macOS & Linux builds, bilingual console.",
+        "zh": "桌面端自动更新、macOS 与 Linux 安装包、中英双语控制台。"
+      },
+      "points": {
+        "en": [
+          "English console UI: Chinese / English, following the system language on first launch and switchable instantly in Settings → Interface language without a restart; English README, landing page and demo GIF use English UI screenshots (`docs/images/en/`, `docs/images/demo.en.gif`).",
+          "Dependency security upgrades: zip 2.6.1 → 9.10.1, resolving all Dependabot alerts; `extract_single_zip_entry` adapted to zip 9's `ZipFile::name()` return type and gained a unit test.",
+          "Windows installers are still not code-signed and the macOS build is not notarized: Windows may show a SmartScreen prompt, and macOS needs right-click → Open on first launch. Code signing and notarization are on the roadmap."
+        ],
+        "zh": [
+          "控制台英文界面：中 / 英双语，首次启动跟随系统语言，可在「设置 → 界面语言」即时切换，无需重启；英文 README、落地页与演示 GIF 改用英文界面截图（`docs/images/en/`、`docs/images/demo.en.gif`）。",
+          "依赖安全升级：zip 2.6.1 → 9.10.1，修复全部 Dependabot 告警；`extract_single_zip_entry` 适配 zip 9 的 `ZipFile::name()` 返回值并新增单元测试。",
+          "Windows 安装包仍未做代码签名，macOS 构建未做公证：Windows 可能弹 SmartScreen 提示，macOS 首次打开需右键 → 打开；代码签名与公证在路线图上。"
+        ]
+      },
+      "total": 7
+    },
+    {
+      "version": "0.1.1",
+      "unreleased": false,
+      "date": "2026-12-28",
+      "url": "https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.1",
+      "title": {
+        "en": "First open-source release: Windows installers (NSIS / MSI) built and published by GitHub Actions from this repository's source.",
+        "zh": "首个开源源码版本：从本仓库源码经 GitHub Actions 构建并发布 Windows 安装包（NSIS / MSI）。"
+      },
+      "points": {
+        "en": [
+          "Open-source readiness: repository restructured, the ONNX routing model moved into `assets/models/` and shipped with both source and installers; added README, LICENSE, CONTRIBUTING, SECURITY, THIRD_PARTY_NOTICES and Issue/PR templates."
+        ],
+        "zh": [
+          "开源就绪：仓库结构整理，ONNX 路由模型移入 `assets/models/`，随源码与安装包分发；新增 README、LICENSE、CONTRIBUTING、SECURITY、THIRD_PARTY_NOTICES 与 Issue/PR 模板。"
+        ]
+      },
+      "total": 5
+    },
+    {
+      "version": "0.1.0",
+      "unreleased": false,
+      "date": "2026-12",
+      "url": "https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.0",
+      "title": {
+        "en": "First public release.",
+        "zh": "首个公开版本。"
+      },
+      "points": {
+        "en": [
+          "Local multi-agent LLM gateway (default `127.0.0.1:3425`): Anthropic Messages, OpenAI Chat Completions and OpenAI Responses entrypoints, with `/a/{agent_id}/v1/...` per-agent prefixes and streaming SSE."
+        ],
+        "zh": [
+          "本地多 Agent LLM 网关（默认 `127.0.0.1:3425`）：Anthropic Messages、OpenAI Chat Completions、OpenAI Responses 入口，支持 `/a/{agent_id}/v1/...` 按 Agent 前缀与流式 SSE。"
+        ]
+      },
+      "total": 11
+    }
+  ]
+}

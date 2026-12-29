@@ -1,0 +1,45 @@
+name: Site updates
+
+# Regenerates docs/updates.json (the "Latest updates" feed on the landing page)
+# whenever the changelogs change, and commits it back to main so GitHub Pages
+# republishes the site.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - CHANGELOG.md
+      - CHANGELOG.en.md
+      - scripts/gen_site_updates.py
+      - .github/workflows/site-updates.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-updates
+  cancel-in-progress: true
+
+jobs:
+  updates:
+    name: Regenerate docs/updates.json
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Generate updates feed
+        run: python3 scripts/gen_site_updates.py
+
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- docs/updates.json; then
+            echo "docs/updates.json is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/updates.json
+          git commit -m "chore(site): regenerate docs/updates.json"
+          git push

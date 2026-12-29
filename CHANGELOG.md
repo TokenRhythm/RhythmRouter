@@ -4,12 +4,16 @@
 
 ## [未发布]
 
+公开基准测试与三个新官方供应商预设。
+
 ### 新增
 
 - 公开基准测试：`bench/run_bench.py`（本地 mock 上游，测量网关开销与路由决策），结果见 `docs/benchmark.md`。
 - 新增供应商预设：OpenAI 官方 API、Google Gemini 官方 API（OpenAI 兼容端点）、MiniMax 官方 API（国内站 `api.minimax.cn/v1`）；`pricing.rs` 补齐 MiniMax M3 / M3.1-Flash 与 OpenAI `gpt-5.4-mini` / `gpt-6.x` 等子型号价目。
 
 ## [0.1.2] - 2026-12-28
+
+桌面端自动更新、macOS 与 Linux 安装包、中英双语控制台。
 
 ### 新增
 
@@ -57,6 +61,7 @@
 - 网关请求体上限默认 32 MiB（`RHYTHM_MAX_BODY_MB` 可配），超限返回协议风格 413 并写入 X-Ray。
 - GitHub Actions：Windows 安装包构建与 Release 草稿发布、CI（fmt / test / clippy / web build）。
 
-[未发布]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.1...HEAD
+[未发布]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.2
 [0.1.1]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.0

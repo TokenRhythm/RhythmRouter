@@ -3,6 +3,12 @@ name: CI
 on:
   push:
     branches: [main]
+    # Docs/site-only pushes (README, landing page, changelog, generated
+    # docs/updates.json) don't touch the Rust or web builds.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   pull_request:
 
 concurrency:
