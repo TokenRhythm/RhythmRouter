@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/plans.png" alt="RhythmRouter console — unified model pool" width="100%" />
+<img src="docs/images/hero.png" alt="RhythmRouter — one local gateway for all your coding agents" width="100%" />
 
 # RhythmRouter
 

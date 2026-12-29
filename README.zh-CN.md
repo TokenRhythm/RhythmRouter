@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/plans.png" alt="RhythmRouter 控制台 — 统一模型池" width="100%" />
+<img src="docs/images/hero.zh.png" alt="RhythmRouter — 一个本地网关，统一接入所有 Coding Agent" width="100%" />
 
 # RhythmRouter
 
