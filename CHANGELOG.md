@@ -2,14 +2,24 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/) 与 [Keep a Changelog](https://keepachangelog.com/zh-CN/) 格式。
 
-## [未发布]
+## [0.1.3] - 2026-12-29
 
-公开基准测试与三个新官方供应商预设。
+网关 SSE 保活修复、全新双语落地页与三个新官方供应商预设。
 
 ### 新增
 
 - 公开基准测试：`bench/run_bench.py`（本地 mock 上游，测量网关开销与路由决策），结果见 `docs/benchmark.md`。
 - 新增供应商预设：OpenAI 官方 API、Google Gemini 官方 API（OpenAI 兼容端点）、MiniMax 官方 API（国内站 `api.minimax.cn/v1`）；`pricing.rs` 补齐 MiniMax M3 / M3.1-Flash 与 OpenAI `gpt-5.4-mini` / `gpt-6.x` 等子型号价目。
+- 全新落地页（`docs/index.html`）：中英双语切换、深色 / 浅色主题、按系统显示下载按钮，Latest updates 由 `CHANGELOG.md` 自动生成（`scripts/gen_site_updates.py` + `site-updates` 工作流）。
+
+### 修复
+
+- 修复 Claude Code 长上下文对话时出现「No response from the gateway」：Anthropic 流式请求等待上游超过 1.5 秒后立即返回 200 SSE 并每 10 秒发送 `event: ping` 保活；翻译层把上游 `: ping` 注释行转成 `ping` 事件透传，空流或上游错误载荷改为返回 Anthropic `error` 事件，不再发送缺少 `message_start` 的 `message_delta` / `message_stop`。
+- 修复 SHA256SUMS 任务找不到嵌套构建产物目录的问题，Release 附带全部安装包的校验和（`SHA256SUMS.txt`）。
+
+### 变更
+
+- README 首图换成品牌横幅（`docs/images/hero.png` / `hero.zh.png`）。
 
 ## [0.1.2] - 2026-12-28
 
@@ -61,7 +71,8 @@
 - 网关请求体上限默认 32 MiB（`RHYTHM_MAX_BODY_MB` 可配），超限返回协议风格 413 并写入 X-Ray。
 - GitHub Actions：Windows 安装包构建与 Release 草稿发布、CI（fmt / test / clippy / web build）。
 
-[未发布]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.2...HEAD
+[未发布]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.3
 [0.1.2]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.2
 [0.1.1]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.0

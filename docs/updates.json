@@ -1,26 +1,30 @@
 {
   "schema": 1,
   "source": "CHANGELOG.md",
-  "latest": "0.1.2",
+  "latest": "0.1.3",
   "entries": [
     {
-      "version": null,
-      "unreleased": true,
-      "date": null,
-      "url": "https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.2...HEAD",
+      "version": "0.1.3",
+      "unreleased": false,
+      "date": "2026-12-29",
+      "url": "https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.3",
       "title": {
-        "en": "Public benchmark and three new official provider presets.",
-        "zh": "公开基准测试与三个新官方供应商预设。"
+        "en": "Gateway SSE keep-alive fix, a new bilingual landing page and three new official provider presets.",
+        "zh": "网关 SSE 保活修复、全新双语落地页与三个新官方供应商预设。"
       },
       "points": {
         "en": [
-          "Public benchmark: `bench/run_bench.py` (a local mock upstream that measures gateway overhead and routing decisions); results in `docs/benchmark.md`."
+          "Public benchmark: `bench/run_bench.py` (a local mock upstream that measures gateway overhead and routing decisions); results in `docs/benchmark.md`.",
+          "Fixed \"No response from the gateway\" in long-context Claude Code conversations: Anthropic streaming requests now commit to an HTTP 200 SSE response after 1.5s of waiting and send an `event: ping` keep-alive every 10 seconds; the translation layer forwards upstream `: ping` comment lines as `ping` events and reports empty streams or upstream error payloads as Anthropic `error` events instead of a `message_delta` / `message_stop` pair without `message_start`.",
+          "README hero image replaced with a branded banner (`docs/images/hero.png` / `hero.zh.png`)."
         ],
         "zh": [
-          "公开基准测试：`bench/run_bench.py`（本地 mock 上游，测量网关开销与路由决策），结果见 `docs/benchmark.md`。"
+          "公开基准测试：`bench/run_bench.py`（本地 mock 上游，测量网关开销与路由决策），结果见 `docs/benchmark.md`。",
+          "修复 Claude Code 长上下文对话时出现「No response from the gateway」：Anthropic 流式请求等待上游超过 1.5 秒后立即返回 200 SSE 并每 10 秒发送 `event: ping` 保活；翻译层把上游 `: ping` 注释行转成 `ping` 事件透传，空流或上游错误载荷改为返回 Anthropic `error` 事件，不再发送缺少 `message_start` 的 `message_delta` / `message_stop`。",
+          "README 首图换成品牌横幅（`docs/images/hero.png` / `hero.zh.png`）。"
         ]
       },
-      "total": 2
+      "total": 6
     },
     {
       "version": "0.1.2",

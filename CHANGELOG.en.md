@@ -2,14 +2,24 @@
 
 RhythmRouter follows [Semantic Versioning](https://semver.org/) and the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## [Unreleased]
+## [0.1.3] - 2026-12-29
 
-Public benchmark and three new official provider presets.
+Gateway SSE keep-alive fix, a new bilingual landing page and three new official provider presets.
 
 ### Added
 
 - Public benchmark: `bench/run_bench.py` (a local mock upstream that measures gateway overhead and routing decisions); results in `docs/benchmark.md`.
 - New provider presets: OpenAI official API, Google Gemini official API (OpenAI-compatible endpoint), MiniMax official API (China site `api.minimax.cn/v1`); `pricing.rs` gains price entries for MiniMax M3 / M3.1-Flash and OpenAI `gpt-5.4-mini` / `gpt-6.x` sub-models.
+- New landing page (`docs/index.html`): Chinese / English toggle, dark / light theme, platform-aware download button, and Latest updates generated from `CHANGELOG.md` (`scripts/gen_site_updates.py` + the `site-updates` workflow).
+
+### Fixed
+
+- Fixed "No response from the gateway" in long-context Claude Code conversations: Anthropic streaming requests now commit to an HTTP 200 SSE response after 1.5s of waiting and send an `event: ping` keep-alive every 10 seconds; the translation layer forwards upstream `: ping` comment lines as `ping` events and reports empty streams or upstream error payloads as Anthropic `error` events instead of a `message_delta` / `message_stop` pair without `message_start`.
+- Fixed the SHA256SUMS job missing nested artifact directories; releases now ship checksums for all installers (`SHA256SUMS.txt`).
+
+### Changed
+
+- README hero image replaced with a branded banner (`docs/images/hero.png` / `hero.zh.png`).
 
 ## [0.1.2] - 2026-12-28
 
@@ -61,7 +71,8 @@ First public release.
 - Gateway request body limit defaults to 32 MiB (configurable via `RHYTHM_MAX_BODY_MB`); oversized requests get a protocol-style 413 and are recorded in X-Ray.
 - GitHub Actions: Windows installer build and draft Release publishing; CI (fmt / test / clippy / web build).
 
-[Unreleased]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/TokenRhythm/RhythmRouter/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.3
 [0.1.2]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.2
 [0.1.1]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.1
 [0.1.0]: https://github.com/TokenRhythm/RhythmRouter/releases/tag/v0.1.0
